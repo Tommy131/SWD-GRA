@@ -1,0 +1,113 @@
+// Szenarien für Präsentation, Film und Simulator.
+// Schritt: { do: Aktion(en), say: [Titel, Text], cam: Kamera, wait: Sekunden | (sim) => bool, timeout }
+// Aktionen: press:plus | press:plus+minus | hold:clutch | release:clutch | gas:0.5 | gear:4 | driver:90 | driver:off
+// Die Anforderungs-IDs werden NICHT hier eingetragen – sie stammen aus der laufenden Logik.
+
+const kmh = (sim) => sim.kmh;
+
+export const SCENARIOS = [
+  {
+    id: 'S1',
+    title: 'Fahrzeugstart und Einschalten',
+    kurz: 'Startzustand AUS, Tasten ohne Wirkung, Einschalten, Anfahren mit Schaltgetriebe',
+    start: { kmh: 0, gear: 0 },
+    cam: 'tacho',
+    steps: [
+      { say: ['Fahrzeugstart', 'Nach dem Start ist die GRA ausgeschaltet (AUS). Im Tacho ist kein Sollwert gesetzt.'], cam: 'tacho', wait: 4.5 },
+      { do: 'press:plus', say: ['Tasten in AUS', 'Plus, Minus und Resume bleiben in AUS ohne Wirkung.'], cam: 'lenkrad', wait: 1.6 },
+      { do: 'press:resume', wait: 2.4 },
+      { do: 'press:switchFn', say: ['Einschalten', 'Der Schalter versetzt die GRA in BEREIT. Sie ist eingeschaltet, regelt aber noch nicht.'], cam: 'lenkrad', wait: 3.5 },
+      { do: 'driver:90', say: ['Anfahren', 'Der Fahrer beschleunigt auf 90 km/h und schaltet dabei mit der Kupplung hoch. Ohne gespeichertes Ziel hat das für die GRA keine Folgen.'], cam: 'aussen', wait: (s) => kmh(s) >= 88.5, timeout: 40, min: 6 },
+      { say: ['Bereit zum Setzen', 'Die GRA ist in BEREIT, der Speicher ist leer. Weiter in Szenario 2.'], cam: 'fahrer', wait: 3 },
+    ],
+  },
+  {
+    id: 'S2',
+    title: 'Geschwindigkeit übernehmen und anpassen',
+    kurz: 'Istwert mit Plus übernehmen, regeln, Sollwert ±1 km/h, zwei Tasten gleichzeitig',
+    start: { kmh: 90, gear: 5, driver: 90 },
+    cam: 'fahrer',
+    steps: [
+      { do: 'press:switchFn', say: ['Ausgangslage', 'Fahrt mit 90 km/h im 5. Gang, die GRA ist eingeschaltet (BEREIT).'], cam: 'fahrer', wait: 3 },
+      { do: ['press:plus', 'driver:off'], say: ['Istwert übernehmen', 'Plus übernimmt die aktuelle Geschwindigkeit, gerundet auf ganze km/h, als Ziel. Mit Freigabe wechselt die GRA in AKTIV.'], cam: 'tacho', wait: 4.5 },
+      { say: ['Regeln', 'In AKTIV vergleicht die GRA Soll- und Istwert und sendet die Beschleunigungsanforderung a_soll an den Motor. Der Fahrer nimmt den Fuß vom Gas.'], cam: 'pedale', wait: 4.5 },
+      { do: 'press:plus', say: ['Sollwert erhöhen', 'Jeder Druck auf Plus erhöht das Ziel um 1 km/h – hier fünfmal.'], cam: 'lenkrad', wait: 0.6 },
+      { do: 'press:plus', wait: 0.6 },
+      { do: 'press:plus', wait: 0.6 },
+      { do: 'press:plus', wait: 0.6 },
+      { do: 'press:plus', wait: 1 },
+      { say: ['a_soll positiv', 'v_ist liegt unter dem Sollwert: Die GRA fordert eine positive Beschleunigung an.'], cam: 'system', wait: (s) => kmh(s) >= 94.7, timeout: 14, min: 3 },
+      { do: 'press:minus', say: ['Sollwert senken', 'Minus senkt das Ziel um 1 km/h. Liegt v_ist darüber, wird a_soll negativ.'], cam: 'lenkrad', wait: 0.6 },
+      { do: 'press:minus', wait: 0.6 },
+      { do: 'press:minus', wait: 1.2 },
+      { cam: 'system', wait: (s) => kmh(s) <= 92.4, timeout: 12, min: 2.5 },
+      { do: 'press:plus+minus', say: ['Zwei Tasten gleichzeitig', 'Sind mehrere Tasten gleichzeitig gedrückt, ignoriert die GRA den neuen Befehl. Der Sollwert bleibt.'], cam: 'lenkrad', wait: 4 },
+    ],
+  },
+  {
+    id: 'S3',
+    title: 'Schalten mit Kupplung',
+    kurz: 'Beispiel aus dem Review: Kupplung pausiert, Sollwert bleibt, Resume regelt zurück auf 90 km/h',
+    start: { kmh: 90, gear: 5, driver: 90 },
+    cam: 'fahrer',
+    steps: [
+      { do: 'press:switchFn', say: ['Ausgangslage', 'Fahrt mit 90 km/h. Die GRA wird eingeschaltet …'], cam: 'fahrer', wait: 1.2 },
+      { do: ['press:plus', 'driver:off'], say: ['Ausgangslage', '… und regelt auf 90 km/h (AKTIV).'], wait: 3.5 },
+      { do: 'hold:clutch', say: ['Kupplung treten', 'Zum Schalten tritt der Fahrer die Kupplung. Die Freigabe entfällt, die GRA pausiert (BEREIT). Der Sollwert 90 km/h bleibt angezeigt.'], cam: 'pedale', wait: 2 },
+      { do: 'press:resume', say: ['Taste bei getretenem Pedal', 'Resume während die Kupplung getreten ist: Die GRA ignoriert den Befehl.'], cam: 'lenkrad', wait: 1.8 },
+      { do: 'gear:4', say: ['Gangwechsel', 'Gangwechsel 5 → 4. Ohne Antrieb rollt das Fahrzeug aus und wird langsamer.'], cam: 'pedale', wait: (s) => kmh(s) <= 83.5, timeout: 15, min: 1.5 },
+      { do: 'release:clutch', say: ['Einkuppeln', 'Das Fahrzeug fährt jetzt rund 83 km/h. Das Loslassen des Pedals allein startet die Regelung nicht – die GRA wartet auf einen neuen Tastendruck.'], cam: 'tacho', wait: 4.5 },
+      { do: 'press:resume', say: ['Resume', 'Resume setzt die Regelung mit dem gespeicherten Ziel fort. Die GRA beschleunigt wieder auf 90 km/h.'], cam: 'aussen', wait: (s) => kmh(s) >= 89.6, timeout: 15, min: 3 },
+      { say: ['Ergebnis', 'Ziel 90 km/h wieder erreicht – genau wie im Beispiel des Gruppenentwurfs.'], cam: 'tacho', wait: 3 },
+    ],
+  },
+  {
+    id: 'S4',
+    title: 'Bremsen',
+    kurz: 'Bremse unterbricht, Resume bei Bremse ignoriert, kein Selbststart, Fortsetzen',
+    start: { kmh: 100, gear: 5, driver: 100 },
+    cam: 'fahrer',
+    steps: [
+      { do: 'press:switchFn', say: ['Ausgangslage', 'Fahrt mit 100 km/h. GRA einschalten …'], wait: 1.2 },
+      { do: ['press:plus', 'driver:off'], say: ['Ausgangslage', '… und Ziel 100 km/h übernehmen (AKTIV).'], cam: 'aussen', wait: 3.5 },
+      { do: 'hold:brake', say: ['Bremsen', 'Der Fahrer bremst. Die GRA unterbricht die Regelung sofort und wechselt in BEREIT.'], cam: 'pedale', wait: 1.2 },
+      { do: 'press:resume', say: ['Resume beim Bremsen', 'Solange ein Pedal betätigt ist, ignoriert die GRA Plus, Minus und Resume.'], cam: 'lenkrad', wait: 1.6 },
+      { do: 'release:brake', say: ['Bremse frei', 'Nach dem Loslassen bleibt die GRA pausiert. Das Ziel 100 km/h bleibt gespeichert.'], cam: 'tacho', wait: 3.5 },
+      { do: 'press:resume', say: ['Fortsetzen', 'Erst ein neuer Druck auf Resume startet die Regelung wieder.'], cam: 'aussen', wait: (s) => kmh(s) >= 99.5, timeout: 18, min: 3 },
+    ],
+  },
+  {
+    id: 'S5',
+    title: 'Grenzen des Regelbereichs',
+    kurz: 'Rundung beim Übernehmen, Sollwert verlässt 30–200 km/h, Resume ohne Freigabe',
+    start: { kmh: 32.6, gear: 3, driver: 32.6 },
+    cam: 'fahrer',
+    steps: [
+      { do: 'press:switchFn', say: ['Ausgangslage', 'Langsame Fahrt mit 32,6 km/h im 3. Gang. Die GRA ist eingeschaltet.'], cam: 'tacho', wait: 2.5 },
+      { do: ['press:plus', 'driver:off'], say: ['Rundung', 'Plus übernimmt 32,6 km/h gerundet als 33 km/h. Für die Freigabe zählt dagegen der ungerundete Istwert.'], cam: 'tacho', wait: 4 },
+      { do: 'press:minus', say: ['An die Grenze', 'Minus senkt das Ziel schrittweise auf 30 km/h – die untere Grenze des Regelbereichs.'], cam: 'lenkrad', wait: 0.7 },
+      { do: 'press:minus', wait: 0.7 },
+      { do: 'press:minus', wait: 2.5 },
+      { do: ['press:minus', 'driver:31'], say: ['Grenze überschritten', 'Ein weiterer Druck setzt 29 km/h. Das Ziel liegt außerhalb von 30–200 km/h: Der Wert bleibt gespeichert, die Regelung pausiert. Der Fahrer hält jetzt selbst rund 31 km/h.'], cam: 'tacho', wait: 4.5 },
+      { do: 'press:resume', say: ['Resume ohne Freigabe', 'Resume bleibt wirkungslos, solange das Ziel außerhalb des Regelbereichs liegt.'], cam: 'lenkrad', wait: 3 },
+      { do: 'press:plus', say: ['Zurück in den Bereich', 'Plus setzt wieder 30 km/h. In BEREIT bleibt die Regelung dabei pausiert …'], cam: 'tacho', wait: 2.5 },
+      { do: ['press:resume', 'driver:off'], say: ['Fortsetzen', '… bis Resume sie mit Freigabe fortsetzt.'], wait: 3.5 },
+    ],
+  },
+  {
+    id: 'S6',
+    title: 'Pausieren und Ausschalten',
+    kurz: 'Schalter als Pause, Fortsetzen, Ausschalten löscht den Sollwert',
+    start: { kmh: 110, gear: 6, driver: 110 },
+    cam: 'fahrer',
+    steps: [
+      { do: 'press:switchFn', say: ['Ausgangslage', 'Fahrt mit 110 km/h. GRA einschalten …'], wait: 1.2 },
+      { do: ['press:plus', 'driver:off'], say: ['Ausgangslage', '… und auf 110 km/h regeln.'], cam: 'aussen', wait: 3 },
+      { do: 'press:switchFn', say: ['Pause', 'In AKTIV pausiert der Schalter die Regelung (BEREIT). Der Sollwert 110 km/h bleibt gespeichert und angezeigt.'], cam: 'tacho', wait: 4.5 },
+      { do: 'press:resume', say: ['Fortsetzen', 'Resume setzt mit dem letzten Sollwert fort.'], cam: 'lenkrad', wait: 4 },
+      { do: 'press:switchFn', say: ['Ausschalten', 'Erster Druck: Pause (BEREIT) …'], cam: 'lenkrad', wait: 2 },
+      { do: 'press:switchFn', say: ['Ausschalten', '… zweiter Druck: AUS. Der gespeicherte Sollwert wird gelöscht.'], cam: 'tacho', wait: 4 },
+      { do: 'press:resume', say: ['Nach dem Ausschalten', 'Resume hat in AUS keine Wirkung – es gibt keinen Sollwert mehr, zu dem die GRA zurückkehren könnte.'], cam: 'lenkrad', wait: 3.5 },
+    ],
+  },
+];

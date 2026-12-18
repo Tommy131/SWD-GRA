@@ -1,0 +1,21 @@
+{
+  "name": "gra-praesentation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Praktikum Softwaredesign – GRA: 3D-Präsentation, Simulator und Live-Review",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build-requirements.mjs && node tools/copy-vendor.mjs",
+    "start": "node server.js",
+    "test": "node --test test/*.test.mjs",
+    "video": "node tools/record-video.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.187.0"
+  }
+}
