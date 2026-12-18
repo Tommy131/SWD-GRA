@@ -4,7 +4,7 @@ public/vendor/
 # Video (≈ 134 MB, per npm run video erzeugbar; GitHub erlaubt max. 100 MB je Datei)
 public/media/*.mp4
 # Laufzeitdaten (Review-Rückmeldungen) und Aufnahme-Reste
-data/
-data-dev/
+/data/
+/data-dev/
 .record-data/
 .record-test/
