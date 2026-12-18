@@ -87,6 +87,14 @@ npm run video -- --seconds 20    # kurze Probe
 Die Aufnahme rechnet Bild für Bild (deterministisch) mit Microsoft Edge im Hintergrund (`--browser chrome` für Chrome) und kodiert mit ffmpeg.
 Liegt das Video unter `public/media/`, bietet die Startseite der Präsentation es zum Download an.
 
+## Fahrzeugmodell
+
+Das Auto ist das glTF-Beispielmodell **„Car Concept“** der Khronos Group (`public/models/CarConcept.glb`, ≈ 12 MB),
+lizenziert unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Es basiert auf einem gemeinfreien Modell von
+Unity Fan. Quelle: <https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept>.
+Die Lizenz schließt Logos und Marken aus. Deshalb sind Kennzeichen, Lenkrad-Emblem und der Schriftzug auf den Reifenflanken
+des Modells ausgeblendet. Lenkrad, Kombiinstrument, Pedale und Schalthebel sind eigene Teile, weil die Simulation sie bewegt.
+
 ## Annahmen der Simulation
 
 Diese Annahmen stehen nicht in den Anforderungen und sind nur für die Darstellung nötig:

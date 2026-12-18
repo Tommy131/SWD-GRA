@@ -42,6 +42,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.glb': 'model/gltf-binary',
   '.jpg': 'image/jpeg',
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
@@ -367,7 +368,7 @@ async function serveStatic(req, res, url) {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "media-src 'self' blob:",
-      "connect-src 'self'",
+      "connect-src 'self' blob:", // blob: für die im glTF-Modell eingebetteten Texturen
       "frame-ancestors 'self'",
     ].join('; ');
   }

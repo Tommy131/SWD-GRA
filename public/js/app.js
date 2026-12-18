@@ -80,6 +80,7 @@ async function main() {
   route();
 
   if (RECORD) {
+    await stage.ready; // Aufnahme erst, wenn das Fahrzeugmodell geladen ist
     film.ambient('orbit');
     filmStarted = true;
     $('#film-start').hidden = true;
