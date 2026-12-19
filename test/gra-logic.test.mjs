@@ -1,18 +1,23 @@
-// Prüffälle je Anforderung des Gruppenentwurfs. Ausführen: npm test
+// Prüffälle je Anforderung aus docs/Testat2_SW-Design.md. Ausführen: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGra, step, MODE, kmhToRaw, roundRaw } from '../public/js/gra-logic.js';
+import { readFileSync } from 'node:fs';
+import { createGra, step, MODE, PARAMS, PARAMS_CRC, paramCrc, CYCLE_MS, kmhToRaw } from '../public/js/gra-logic.js';
+import { dryRun } from '../public/js/sim.js';
+import { SCENARIOS } from '../public/js/scenarios.js';
+
+const doc = JSON.parse(readFileSync(new URL('../public/data/requirements.json', import.meta.url), 'utf8'));
 
 /** Kleiner Treiber: hält Eingänge, drückt Tasten als 0→1→0 */
-function rig(kmh = 90) {
-  const s = createGra();
+function rig(kmh = 90, opts) {
+  const s = createGra(opts);
   const inp = { switchFn: 0, plus: 0, minus: 0, resume: 0, brake: 0, clutch: 0, vIstRaw: kmhToRaw(kmh) };
   let last = step(s, inp);
   const api = {
     s,
     inp,
     get last() { return last; },
-    tick() { last = step(s, inp); return last; },
+    tick(n = 1) { for (let i = 0; i < n; i++) last = step(s, inp); return last; },
     press(...btns) {
       for (const b of btns) inp[b] = 1;
       const r = api.tick();
@@ -21,187 +26,200 @@ function rig(kmh = 90) {
       return r;
     },
     set(k, v) { inp[k] = v; return api.tick(); },
-    speed(kmh) { inp.vIstRaw = kmhToRaw(kmh); return api.tick(); },
+    speed(v) { inp.vIstRaw = kmhToRaw(v); return api.tick(); },
   };
   return api;
 }
+function active(kmh = 90) {
+  const g = rig(kmh);
+  g.press('switchFn');
+  g.press('plus');
+  assert.equal(g.s.mode, MODE.ACTIVE);
+  return g;
+}
 const ids = (r) => r.events.flatMap((e) => e.ids);
 
-test('GRA-LL-01: Start in AUS mit leerem Speicher', () => {
+test('Appendix A: Parameter der Logik stimmen mit dem Dokument überein', () => {
+  const fromDoc = Object.fromEntries(doc.parameters.filter((p) => p.key !== 'ACTIVATE_ALLOWED').map((p) => [p.key, parseInt(p.value, 10)]));
+  assert.deepEqual(fromDoc, { ...PARAMS });
+});
+
+test('HLFR-001: ON/OFF schaltet OFF→STANDBY, STANDBY→OFF und ACTIVE→OFF', () => {
   const g = rig();
-  assert.equal(g.s.mode, MODE.AUS);
-  assert.equal(g.s.hasSoll, false);
-  assert.ok(ids(g.last).includes('GRA-LL-01'));
+  g.press('switchFn');
+  assert.equal(g.s.mode, MODE.STANDBY);
+  g.press('switchFn');
+  assert.equal(g.s.mode, MODE.OFF);
+  const a = active();
+  const r = a.press('switchFn');
+  assert.equal(a.s.mode, MODE.OFF);
+  assert.ok(ids(r).includes('HLFR-001'));
 });
 
-test('GRA-LL-02: Schalter AUS→BEREIT→AUS, AKTIV→BEREIT; andere Tasten in AUS wirkungslos', () => {
+test('HLFR-001: andere Taster ändern OFF nicht', () => {
   const g = rig();
-  g.press('plus');
+  for (const b of ['plus', 'minus', 'resume']) g.press(b);
+  assert.equal(g.s.mode, MODE.OFF);
+});
+
+for (const [b, req] of [['plus', 'HLFR-002'], ['minus', 'HLFR-002'], ['resume', 'HLFR-003']]) {
+  test(`${req}: ${b} startet in STANDBY mit der aktuellen Geschwindigkeit`, () => {
+    const g = rig(87);
+    g.press('switchFn');
+    const r = g.press(b);
+    assert.equal(g.s.mode, MODE.ACTIVE);
+    assert.equal(g.s.vSoll, 87);
+    assert.ok(ids(r).includes(req));
+  });
+  test(`ACTIVATE_ALLOWED: ${b} nur bei 30–200 km/h, Bremse 0, Kupplung 0`, () => {
+    const tryIt = (kmh, pedal) => {
+      const g = rig(kmh);
+      g.press('switchFn');
+      if (pedal) g.set(pedal, 1);
+      g.press(b);
+      return g.s.mode;
+    };
+    assert.equal(tryIt(29.9), MODE.STANDBY);
+    assert.equal(tryIt(30), MODE.ACTIVE);
+    assert.equal(tryIt(200), MODE.ACTIVE);
+    assert.equal(tryIt(200.1), MODE.STANDBY);
+    assert.equal(tryIt(90, 'brake'), MODE.STANDBY);
+    assert.equal(tryIt(90, 'clutch'), MODE.STANDBY);
+  });
+}
+
+test('HLFR-003: Pause/Resume kehrt nicht zum alten Sollwert zurück', () => {
+  const g = active(90);
   g.press('resume');
-  assert.equal(g.s.mode, MODE.AUS);
-  assert.equal(g.s.hasSoll, false);
-  g.press('switchFn');
-  assert.equal(g.s.mode, MODE.BEREIT);
-  g.press('plus');
-  assert.equal(g.s.mode, MODE.AKTIV);
-  g.press('switchFn');
-  assert.equal(g.s.mode, MODE.BEREIT);
-  g.press('switchFn');
-  assert.equal(g.s.mode, MODE.AUS);
-});
-
-test('GRA-LL-03: Pause behält, Ausschalten löscht den Sollwert', () => {
-  const g = rig(90);
-  g.press('switchFn');
-  g.press('plus');
-  g.press('switchFn');
-  assert.equal(g.s.vSoll, 90);
-  assert.equal(g.last.outputs.vSollDisplay, 90);
-  g.press('switchFn');
-  assert.equal(g.s.hasSoll, false);
-  assert.equal(g.last.outputs.vSollDisplay, 0);
-});
-
-test('GRA-LL-04 / SYS-04: Übernahme des gerundeten Istwerts, ab 0,5 aufwärts', () => {
-  assert.equal(roundRaw(kmhToRaw(89.5)), 90);
-  assert.equal(roundRaw(kmhToRaw(89.49)), 89);
-  const g = rig(89.5);
-  g.press('switchFn');
-  g.press('minus'); // Minus übernimmt ebenfalls, ohne abzuziehen
-  assert.equal(g.s.vSoll, 90);
-  assert.equal(g.s.mode, MODE.AKTIV);
-});
-
-test('GRA-LL-04: ohne Freigabe gespeichert, aber BEREIT (v_ist 29,75)', () => {
-  const g = rig(29.75);
-  g.press('switchFn');
-  g.press('plus');
-  assert.equal(g.s.mode, MODE.BEREIT);
-  assert.equal(g.s.vSoll, 30); // gespeichert, gerundet
-});
-
-test('GRA-LL-05: ±1 km/h, in BEREIT bleibt pausiert, Grenzen 0/255', () => {
-  const g = rig(90);
-  g.press('switchFn');
-  g.press('plus');
-  g.press('plus');
-  assert.equal(g.s.vSoll, 91);
-  g.press('switchFn'); // Pause
-  g.press('minus');
-  assert.equal(g.s.vSoll, 90);
-  assert.equal(g.s.mode, MODE.BEREIT);
-  g.s.vSoll = 255;
-  g.press('plus');
-  assert.equal(g.s.vSoll, 255);
-});
-
-test('GRA-LL-06: Resume nur in BEREIT mit Freigabe', () => {
-  const g = rig(90);
-  g.press('switchFn');
-  g.press('resume'); // kein Ziel
-  assert.equal(g.s.mode, MODE.BEREIT);
-  g.press('plus');
-  g.press('switchFn');
+  g.speed(83);
   g.press('resume');
-  assert.equal(g.s.mode, MODE.AKTIV);
-  const r = g.press('resume'); // in AKTIV wirkungslos
-  assert.equal(g.s.mode, MODE.AKTIV);
-  assert.ok(ids(r).includes('GRA-LL-06'));
+  assert.equal(g.s.vSoll, 83);
 });
 
-test('GRA-LL-07: Tasten bei Pedal ignoriert; nach dem Loslassen kein Selbststart', () => {
-  const g = rig(90);
-  g.press('switchFn');
-  g.press('plus');
-  g.set('clutch', 1);
-  assert.equal(g.s.mode, MODE.BEREIT);
-  g.press('resume');
-  assert.equal(g.s.mode, MODE.BEREIT);
-  g.inp.resume = 1; // Taste schon gedrückt, während Pedal noch betätigt
-  g.tick();
-  g.set('clutch', 0);
-  g.tick();
-  assert.equal(g.s.mode, MODE.BEREIT, 'Loslassen allein startet nicht');
-  g.inp.resume = 0;
-  g.tick();
-  g.press('resume');
-  assert.equal(g.s.mode, MODE.AKTIV);
+test('HLFR-004: Pause/Resume in ACTIVE → STANDBY', () => {
+  const g = active();
+  assert.ok(ids(g.press('resume')).includes('HLFR-004'));
+  assert.equal(g.s.mode, MODE.STANDBY);
 });
 
-test('GRA-LL-08 / LL-09: Bremse in AKTIV → BEREIT, gleichzeitige Plus-Taste ohne Wirkung', () => {
-  const g = rig(100);
-  g.press('switchFn');
-  g.press('plus');
+for (const [pedal, req] of [['brake', 'HLFR-005'], ['clutch', 'HLFR-006']]) {
+  test(`${req}: ${pedal} in ACTIVE → STANDBY, kein Selbststart nach dem Loslassen`, () => {
+    const g = active();
+    const r = g.set(pedal, 1);
+    assert.equal(g.s.mode, MODE.STANDBY);
+    assert.deepEqual([r.outputs.funktionAktiv, r.outputs.aSollRaw], [0, 0]);
+    assert.ok(ids(r).includes(req));
+    g.set(pedal, 0);
+    g.tick(50);
+    assert.equal(g.s.mode, MODE.STANDBY);
+  });
+}
+
+test('HLFR-005: Bremse und Taster im selben Zyklus – Regelung bleibt pausiert', () => {
+  const g = active();
   g.inp.brake = 1;
-  g.inp.plus = 1;
-  const r = g.tick();
-  assert.equal(g.s.mode, MODE.BEREIT);
-  assert.equal(g.s.vSoll, 100);
-  assert.equal(r.outputs.funktionAktiv, 0);
-  assert.equal(r.outputs.aSollRaw, 0);
-  assert.ok(ids(r).includes('GRA-LL-09'));
+  g.press('plus');
+  assert.equal(g.s.mode, MODE.STANDBY);
 });
 
-test('GRA-LL-09: v_ist verlässt den Regelbereich → BEREIT', () => {
-  const g = rig(35);
-  g.press('switchFn');
+test('HLFR-007 / HLFR-008: Schritte von 5 km/h, Halten löst nur einmal aus', () => {
+  const g = active(90);
   g.press('plus');
-  g.speed(29.9);
-  assert.equal(g.s.mode, MODE.BEREIT);
-  assert.equal(g.s.vSoll, 35);
-});
-
-test('GRA-LL-10: Sollwert verlässt Regelbereich → pausiert, Wert bleibt', () => {
-  const g = rig(30.2);
-  g.press('switchFn');
-  g.press('plus');
-  assert.equal(g.s.vSoll, 30);
+  assert.equal(g.s.vSoll, 95);
   g.press('minus');
-  assert.equal(g.s.vSoll, 29);
-  assert.equal(g.s.mode, MODE.BEREIT);
-  g.press('resume');
-  assert.equal(g.s.mode, MODE.BEREIT);
-  g.press('plus');
-  g.press('resume');
-  assert.equal(g.s.mode, MODE.AKTIV);
-});
-
-test('GRA-LL-11 / SYS-09: Richtung von a_soll', () => {
-  const g = rig(90);
-  g.press('switchFn');
-  g.press('plus');
-  assert.equal(g.speed(90).outputs.aSollRaw, 0);
-  assert.ok(g.speed(85).outputs.aSollRaw > 0);
-  assert.ok(g.speed(95).outputs.aSollRaw < 0);
-  assert.ok(g.speed(90 - 1 / 256).outputs.aSollRaw > 0, 'auch bei kleinster Abweichung');
-  assert.ok(g.speed(150).outputs.aSollRaw >= -64, 'nicht unter −4 m/s²');
-});
-
-test('GRA-SYS-02: nur Flanke 0→1, Mehrfachdruck ignoriert', () => {
-  const g = rig(90);
-  g.press('switchFn');
-  g.press('plus');
+  g.press('minus');
+  assert.equal(g.s.vSoll, 85);
   g.inp.plus = 1;
-  g.tick();
-  g.tick();
-  assert.equal(g.s.vSoll, 91, 'Halten löst nur einmal aus');
-  g.inp.plus = 0;
-  g.tick();
-  const r = g.press('plus', 'minus');
-  assert.equal(g.s.vSoll, 91);
-  assert.ok(ids(r).includes('GRA-SYS-02'));
+  g.tick(20);
+  assert.equal(g.s.vSoll, 90);
 });
 
-test('GRA-SYS-06/07/08: Ausgänge in AUS und BEREIT', () => {
-  const g = rig(90);
-  let o = g.tick().outputs;
-  assert.deepEqual([o.funktionAktiv, o.funktionsstatus, o.vSollDisplay, o.aSollRaw], [0, 0, 0, 0]);
-  g.press('switchFn');
-  g.press('plus');
+test('HLFR-007 / HLFR-008: Sollgeschwindigkeit bleibt in 30–200 km/h', () => {
+  const hi = active(198);
+  hi.press('plus');
+  hi.press('plus');
+  assert.equal(hi.s.vSoll, 200);
+  const lo = active(33);
+  lo.press('minus');
+  lo.press('minus');
+  assert.equal(lo.s.vSoll, 30);
+  assert.equal(lo.s.mode, MODE.ACTIVE);
+});
+
+test('HLFR-009: Anforderung nur in ACTIVE und nur bei v_ist < v_soll', () => {
+  const g = active(90);
+  assert.ok(g.speed(85).outputs.aSollRaw > 0);
+  assert.ok(g.speed(90 - 1 / 256).outputs.aSollRaw > 0);
+  assert.equal(g.speed(90).outputs.aSollRaw, 0);
+  assert.equal(g.speed(95).outputs.aSollRaw, 0);
   g.speed(80);
-  o = g.tick().outputs;
-  assert.deepEqual([o.funktionAktiv, o.funktionsstatus, o.vSollDisplay], [1, 1, 90]);
+  assert.equal(g.press('resume').outputs.aSollRaw, 0);
+  assert.equal(g.press('switchFn').outputs.aSollRaw, 0);
+});
+
+test('HLFR-010 / HLIR-009 … 012: Ausgaben je Zustand', () => {
+  const g = rig(90);
+  const out = () => { const o = g.tick().outputs; return [o.statusOn, o.statusActive, o.funktionAktiv, o.vSollDisplay]; };
+  assert.deepEqual(out(), [0, 0, 0, 0]);
   g.press('switchFn');
-  o = g.tick().outputs;
-  assert.deepEqual([o.funktionAktiv, o.funktionsstatus, o.vSollDisplay, o.aSollRaw], [0, 0, 90, 0]);
+  assert.deepEqual(out(), [1, 0, 0, 0]);
+  g.press('plus');
+  assert.deepEqual(out(), [1, 1, 1, 90]);
+});
+
+test('HLRR-002 / HLRR-003: interner Fehler → OFF, Neustart, nach 500 ms betriebsbereit', () => {
+  const g = active();
+  const r = g.set('fault', 1);
+  assert.equal(g.s.mode, MODE.OFF); // im selben Zyklus, also innerhalb T_FAULT
+  assert.equal(r.ready, false);
+  g.press('switchFn');
+  assert.equal(g.s.mode, MODE.OFF, 'während des Neustarts ohne Wirkung');
+  g.tick(PARAMS.T_BOOT / CYCLE_MS - 2);
+  assert.equal(g.last.ready, true);
+  g.press('switchFn');
+  assert.equal(g.s.mode, MODE.STANDBY);
+});
+
+for (const src of ['lostLenkrad', 'lostBremse', 'lostGetriebe']) {
+  test(`HLRR-004 / HLRR-005: ${src} → deaktiviert, Daten verworfen`, () => {
+    const g = active();
+    const r = g.set(src, 1);
+    assert.equal(g.s.mode, MODE.OFF);
+    assert.equal(g.s.hasSoll, false);
+    assert.equal(r.outputs.vSollDisplay, 0);
+    g.press('switchFn');
+    assert.equal(g.s.mode, MODE.OFF, 'bleibt gesperrt');
+    g.set(src, 0);
+    assert.equal(g.s.mode, MODE.OFF, 'kein Selbststart');
+    g.press('switchFn');
+    assert.equal(g.s.mode, MODE.STANDBY);
+  });
+}
+
+test('HLRR-006: nach dem Fahrzeugstart deaktiviert', () => {
+  const g = rig();
+  assert.equal(g.s.mode, MODE.OFF);
+  assert.ok(ids(g.last).includes('HLRR-006'));
+});
+
+test('HLRR-007: veränderter Parametersatz wird erkannt und sperrt die GRA', () => {
+  assert.equal(paramCrc(PARAMS), PARAMS_CRC, `PARAMS_CRC muss 0x${paramCrc(PARAMS).toString(16)} sein`);
+  const g = rig(90, { params: { ...PARAMS, V_SOLL_MAX: 250 } });
+  g.press('switchFn');
+  assert.equal(g.s.mode, MODE.OFF);
+});
+
+test('Szenarien: laufen durch und lösen nur Anforderungen des Dokuments aus', () => {
+  const known = new Set(doc.requirements.map((r) => r.id));
+  const all = new Set();
+  for (const sc of SCENARIOS) {
+    const r = dryRun(sc);
+    assert.ok(r.duration < 60, `${sc.id} endet nicht`);
+    for (const id of r.ids) {
+      assert.ok(known.has(id), `${sc.id}: unbekannte ID ${id}`);
+      all.add(id);
+    }
+  }
+  // Zeiten und MTBF sind in der Simulation nicht nachweisbar, alles andere muss vorkommen.
+  assert.deepEqual([...known].filter((id) => !all.has(id)), ['HLPR-001', 'HLPR-002', 'HLPR-003', 'HLRR-001']);
 });

@@ -1,12 +1,6 @@
-// Anforderungsansicht: drei Ebenen, Rückverfolgbarkeit per Klick, Szenario-Abdeckung,
+// Anforderungsansicht: System-Level und vier Arten von High-Level-Anforderungen, Rückverfolgbarkeit per Klick, Szenario-Abdeckung,
 // Anzahl der Review-Rückmeldungen je Anforderung.
-import { $, $$, esc, ridHtml, store, related } from './ui.js';
-
-const LEVEL_TEXT = {
-  HL: ['High Level', 'Kundensicht – was erwartet der Fahrer?'],
-  LL: ['Low Level', 'Funktionen – Zustände, Tasten, Freigabe, Regelung'],
-  SYS: ['System', 'Technische Vorgaben – Signale, Datentypen, Wertebereiche'],
-};
+import { $, $$, esc, ridHtml, store, related, TYPES } from './ui.js';
 
 export class RequirementsView {
   constructor({ onPlayScenario, onComment, countFor }) {
@@ -19,19 +13,18 @@ export class RequirementsView {
 
   render() {
     const req = store.req;
-    $('#req-source').innerHTML = `${req.requirements.length} Anforderungen aus <code>${esc(req.source)}</code> · Klick auf eine Anforderung zeigt alle verknüpften Anforderungen.`;
-    $('#levels').innerHTML = ['HL', 'LL', 'SYS'].map((lv) => {
-      const items = req.requirements.filter((r) => r.level === lv);
-      const groups = [...new Set(items.map((r) => r.group))];
-      return `<div class="level ${lv}"><h2>${LEVEL_TEXT[lv][0]} <span class="muted">(${items.length})</span></h2><p>${LEVEL_TEXT[lv][1]}</p>
-        ${groups.map((g) => `${groups.length > 1 || lv !== 'HL' ? `<h3>${esc(g)}</h3>` : ''}${items.filter((r) => r.group === g).map((r) => this.card(r)).join('')}`).join('')}</div>`;
+    $('#req-source').innerHTML = `${req.requirements.length} Anforderungen aus <code>${esc(req.source)}</code>. Klick auf eine Anforderung zeigt verknüpfte Anforderungen. Die Verknüpfungen sind eine Zuordnung dieser Präsentation, das Dokument selbst enthält keine.`;
+    $('#levels').innerHTML = Object.entries(TYPES).map(([type, [name, desc]]) => {
+      const items = req.requirements.filter((r) => r.type === type);
+      return `<div class="level ${type}"><h2>${name} <span class="muted">(${items.length})</span></h2><p>${type} · ${desc}</p>
+        <div class="level-items">${items.map((r) => this.card(r)).join('')}</div></div>`;
     }).join('');
 
-    const notes = Object.entries(req.notes);
-    const intro = req.levels.find((l) => l.key === 'LL')?.intro ?? [];
     $('#req-notes').innerHTML =
-      (intro.length ? `<div class="card"><h2>Zustände</h2>${intro.map((p) => `<p>${esc(p)}</p>`).join('')}</div>` : '') +
-      notes.map(([title, ps]) => `<div class="card"><h2>${esc(title)}</h2>${ps.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`).join('');
+      `<div class="card"><h2>Parameter (Appendix A)</h2><table class="params">${req.parameters.map((p) =>
+        `<tr><td><code>${esc(p.key)}</code></td><td>${esc(p.name)}</td><td>${esc(p.value)}</td></tr>`).join('')}</table></div>` +
+      `<div class="card"><h2>Offene Punkte aus der Umsetzung</h2><p class="muted">Beim Umsetzen in der Simulation aufgefallen, nicht Teil des Dokuments.</p><ul>${
+        (store.config.offenePunkte ?? []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div>`;
 
     $('#levels').addEventListener('click', (e) => {
       const scen = e.target.closest('.scen');
@@ -47,7 +40,7 @@ export class RequirementsView {
   card(r) {
     const scen = store.scenariosFor.get(r.id) ?? [];
     return `<article class="req" data-id="${r.id}" tabindex="0">
-      ${ridHtml(r.id, { full: true })}
+      ${ridHtml(r.id)}
       <p>${esc(r.text)}</p>
       <div class="meta">
         ${r.refs.length ? `Bezug: ${r.refs.map((x) => ridHtml(x)).join(' ')}` : ''}

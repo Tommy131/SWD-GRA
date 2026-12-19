@@ -1,27 +1,46 @@
-// GRA-Funktionslogik nach GRA_Gruppenentwurf.md (HL / LL / SYS).
+// GRA-Funktionslogik nach docs/Testat2_SW-Design.md (SLR / HLFR / HLPR / HLIR / HLRR).
 // Reines Modul ohne DOM: läuft im Browser (Simulator, Film) und in Node (Tests).
 // Jeder Schritt liefert die ausgelösten Anforderungs-IDs mit, damit die
 // Präsentation zeigen kann, welche Anforderung gerade wirkt.
+// Was das Dokument offen lässt, ist mit ANNAHME gekennzeichnet (Liste im README).
 
-export const MODE = Object.freeze({ AUS: 'AUS', BEREIT: 'BEREIT', AKTIV: 'AKTIV' });
+export const MODE = Object.freeze({ OFF: 'OFF', STANDBY: 'STANDBY', ACTIVE: 'ACTIVE' });
 
-export const LIMITS = Object.freeze({
-  REGEL_MIN: 30, // GRA-LL-08 (Festlegung der Gruppe)
-  REGEL_MAX: 200,
-  SOLL_MIN: 0, // GRA-SYS-05
-  SOLL_MAX: 255,
-  SCHRITT: 1, // km/h je Tastendruck
-  A_MIN: -4, // m/s², Schnittstelle Motor
-  A_MAX: 2, // m/s², ANNAHME der Simulation – Obergrenze ist offene Frage
-  A_GAIN: 0.45, // 1/s, ANNAHME: Betrag ist nicht spezifiziert, nur die Richtung (GRA-SYS-09)
+/** Parametersatz nach Appendix A */
+export const PARAMS = Object.freeze({
+  T_R: 10, // ms
+  T_S: 10, // ms
+  T_CAL: 100, // ms
+  MTBF: 10000, // h
+  T_FAULT: 100, // ms
+  T_BOOT: 500, // ms
+  V_SOLL_MIN: 30, // km/h
+  V_SOLL_MAX: 200, // km/h
+  V_STEP: 5, // km/h
 });
+
+/** CRC-32 über den Parametersatz (HLRR-007) */
+export function paramCrc(params) {
+  let crc = ~0;
+  for (const ch of JSON.stringify(params)) {
+    crc ^= ch.charCodeAt(0);
+    for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return ~crc >>> 0;
+}
+/** Hinterlegte Prüfsumme – bei einer gewollten Parameteränderung mit anpassen (npm test nennt den Wert) */
+export const PARAMS_CRC = 0xdfc5b003;
+
+export const CYCLE_MS = 10; // Rechenzyklus des Funktionssteuergeräts
+const A_MAX = 2; // m/s², ANNAHME: Obergrenze von a_soll
+const A_GAIN = 0.45; // 1/s, ANNAHME: Betrag von a_soll proportional zur Abweichung
 
 export const BUTTONS = Object.freeze(['switchFn', 'plus', 'minus', 'resume']);
 export const BUTTON_LABEL = Object.freeze({
-  switchFn: 'Schalter',
-  plus: 'Plus',
-  minus: 'Minus',
-  resume: 'Resume',
+  switchFn: 'ON/OFF',
+  plus: 'v_soll+',
+  minus: 'v_soll−',
+  resume: 'Pause/Resume',
 });
 export const SIGNAL = Object.freeze({
   switchFn: 'DT_Switch_Function',
@@ -29,232 +48,221 @@ export const SIGNAL = Object.freeze({
   minus: 'DT_v_soll_neg',
   resume: 'DT_Resume',
 });
+const BUTTON_REQ = { switchFn: 'HLIR-001', plus: 'HLIR-002', minus: 'HLIR-003', resume: 'HLIR-004' };
 
-/** v_ist (uint16, 1/256 km/h) → km/h, ungerundet (GRA-SYS-04) */
+/** Eingangsquellen, deren Ausfall erkannt wird (HLRR-004) */
+export const SOURCES = Object.freeze({
+  lostLenkrad: { name: 'Lenkrad', signals: 'Tastersignale' },
+  lostBremse: { name: 'Bremse', signals: 'Bremspedal, v_ist' },
+  lostGetriebe: { name: 'Getriebe', signals: 'Kupplungspedal' },
+});
+
+/** v_ist-Rohwert (ANNAHME: uint16, 1/256 km/h – Typen stehen laut Dokument in den LLIR) */
 export const rawToKmh = (raw) => raw / 256;
-/** km/h → uint16-Rohwert */
 export const kmhToRaw = (kmh) => Math.max(0, Math.min(65535, Math.round(kmh * 256)));
-/** Übernahme als Ziel: ganze km/h, ab 0,5 aufwärts (GRA-SYS-04) – rein ganzzahlig, ohne Float-Fehler */
+/** ANNAHME: Übernahme als v_soll gerundet auf ganze km/h */
 export const roundRaw = (raw) => (raw + 128) >> 8;
 
-export function createGra() {
+export function createGra({ params = PARAMS, crc = PARAMS_CRC } = {}) {
   return {
-    mode: MODE.AUS,
+    mode: MODE.OFF,
     hasSoll: false,
     vSoll: 0,
+    params,
+    paramsOk: paramCrc(params) === crc,
     prev: { switchFn: false, plus: false, minus: false, resume: false },
     prevBrake: false,
     prevClutch: false,
+    prevFault: false,
+    lost: {},
+    bootLeft: 0, // verbleibende Zyklen bis zur Betriebsbereitschaft
     initialized: false,
   };
 }
 
-/** Freigabe nach GRA-LL-08, mit Einzelbedingungen für die Anzeige */
-export function freigabe(s, inp) {
+/** ACTIVATE_ALLOWED nach Appendix A, mit Einzelbedingungen für die Anzeige */
+export function activateAllowed(s, inp) {
   const vIst = rawToKmh(inp.vIstRaw);
-  const inRange = (v) => v >= LIMITS.REGEL_MIN && v <= LIMITS.REGEL_MAX;
   const c = {
-    pedaleFrei: !inp.brake && !inp.clutch,
-    zielGespeichert: s.hasSoll,
-    istImBereich: inRange(vIst),
-    sollImBereich: s.hasSoll && inRange(s.vSoll),
+    istImBereich: vIst >= s.params.V_SOLL_MIN && vIst <= s.params.V_SOLL_MAX,
+    bremseFrei: !inp.brake,
+    kupplungFrei: !inp.clutch,
   };
-  return { ok: c.pedaleFrei && c.zielGespeichert && c.istImBereich && c.sollImBereich, ...c };
+  return { ok: c.istImBereich && c.bremseFrei && c.kupplungFrei, ...c };
 }
 
-/** a_soll (int8, 1/16 m/s²) nach GRA-LL-11 / GRA-SYS-08 / GRA-SYS-09 */
+/** a_soll (int8, 1/16 m/s²): nur in ACTIVE und nur bei v_ist < v_soll (HLFR-009) */
 export function computeASollRaw(s, vIstRaw) {
-  if (s.mode !== MODE.AKTIV) return 0;
-  const diffRaw = s.vSoll * 256 - vIstRaw; // exakter Vergleich in Rohwerten
-  if (diffRaw === 0) return 0;
-  const a = (LIMITS.A_GAIN * diffRaw) / 256 / 3.6;
-  let raw = Math.round(Math.max(LIMITS.A_MIN, Math.min(LIMITS.A_MAX, a)) * 16);
-  // Die Richtung muss stimmen, auch wenn der Betrag unter 1/16 m/s² liegt.
-  if (diffRaw > 0 && raw <= 0) raw = 1;
-  if (diffRaw < 0 && raw >= 0) raw = -1;
-  return raw;
+  const diffRaw = s.vSoll * 256 - vIstRaw;
+  if (s.mode !== MODE.ACTIVE || diffRaw <= 0) return 0;
+  const a = Math.min(A_MAX, (A_GAIN * diffRaw) / 256 / 3.6);
+  return Math.max(1, Math.round(a * 16)); // auch bei kleinster Abweichung eine Anforderung
+}
+
+/** GRA deaktivieren und gespeicherte Daten verwerfen */
+function switchOff(s) {
+  s.mode = MODE.OFF;
+  s.hasSoll = false;
+  s.vSoll = 0;
 }
 
 /**
- * Ein Rechenschritt des Funktionssteuergeräts.
+ * Ein Rechenschritt des Funktionssteuergeräts (CYCLE_MS).
  * @param s     Zustand aus createGra() – wird verändert
- * @param inp   { switchFn, plus, minus, resume, brake, clutch, vIstRaw }
- * @returns     { outputs, freigabe, events: [{ text, ids, kind }], active: [ids] }
+ * @param inp   { switchFn, plus, minus, resume, brake, clutch, vIstRaw,
+ *                lostLenkrad, lostBremse, lostGetriebe, fault }
+ * @returns     { outputs, allowed, ready, events: [{ text, ids, kind }], active: [ids] }
  */
 export function step(s, inp) {
   const events = [];
   const emit = (text, ids, kind = 'info') => events.push({ text, ids, kind });
-  const vIst = rawToKmh(inp.vIstRaw);
-  const before = { mode: s.mode, hasSoll: s.hasSoll, vSoll: s.vSoll };
+  const before = { mode: s.mode, vSoll: s.vSoll };
 
   if (!s.initialized) {
     s.initialized = true;
-    emit('Fahrzeugstart: GRA in AUS, Speicher leer', ['GRA-LL-01', 'GRA-SYS-05', 'GRA-HL-01'], 'state');
+    emit('Fahrzeugstart: GRA ist deaktiviert (OFF)', ['HLRR-006', 'SLR-004'], 'state');
+    if (s.paramsOk) emit('Parametersatz geprüft: Prüfsumme stimmt', ['HLRR-007'], 'info');
+    else emit('Prüfsumme des Parametersatzes falsch – GRA bleibt gesperrt', ['HLRR-007', 'SLR-004'], 'warn');
   }
 
-  // --- Eingänge (GRA-SYS-01, GRA-SYS-03) -------------------------------------------
-  const btn = {};
+  // --- Interner Fehler und Neustart (HLRR-002, HLRR-003) --------------------------------
+  const fault = !!inp.fault;
+  if (fault && !s.prevFault) {
+    switchOff(s);
+    s.bootLeft = s.params.T_BOOT / CYCLE_MS;
+    emit('Interner Fehler: sicherer Zustand (OFF), Neustart', ['HLRR-002', 'SLR-004'], 'warn');
+  } else if (s.bootLeft > 0 && --s.bootLeft === 0) {
+    emit(`Neustart nach ${s.params.T_BOOT} ms abgeschlossen: betriebsbereit, GRA in OFF`, ['HLRR-003'], 'state');
+  }
+  s.prevFault = fault;
+
+  // --- Ausfall von Eingangssignalen (HLRR-004, HLRR-005) -----------------------------------
+  for (const [key, src] of Object.entries(SOURCES)) {
+    const lost = !!inp[key];
+    if (lost && !s.lost[key]) {
+      switchOff(s);
+      emit(`Signalausfall ${src.name} (${src.signals}): GRA deaktiviert, gespeicherte Daten verworfen`, ['HLRR-004', 'HLRR-005', 'SLR-004'], 'warn');
+    } else if (!lost && s.lost[key]) {
+      emit(`Signale ${src.name} wieder da – GRA bleibt in OFF`, ['HLRR-004'], 'info');
+    }
+    s.lost[key] = lost;
+  }
+  const anyLost = Object.values(s.lost).some(Boolean);
+
+  // --- Tasten: nur die Flanke 0 → 1 gilt als Betätigung --------------------------------------
   const edge = {};
   for (const b of BUTTONS) {
-    btn[b] = !!inp[b];
-    edge[b] = btn[b] && !s.prev[b]; // nur 0 → 1 löst aus (GRA-SYS-02)
+    const on = !!inp[b] && !s.lost.lostLenkrad;
+    edge[b] = on && !s.prev[b];
+    s.prev[b] = on;
   }
-  s.prev = btn;
-  const pressedCount = BUTTONS.filter((b) => btn[b]).length;
-  const edgeButton = BUTTONS.find((b) => edge[b]);
 
+  // --- Pedale (HLFR-005, HLFR-006) ---------------------------------------------------------------
   const brake = !!inp.brake;
   const clutch = !!inp.clutch;
-  const pedal = brake || clutch;
-  if (brake !== s.prevBrake) {
-    emit(brake ? 'Bremspedal betätigt' : 'Bremspedal frei', ['GRA-SYS-03'], 'pedal');
-  }
-  if (clutch !== s.prevClutch) {
-    emit(clutch ? 'Kupplungspedal betätigt' : 'Kupplungspedal frei', ['GRA-SYS-03'], 'pedal');
-  }
-  const pedalReleased = (s.prevBrake && !brake) || (s.prevClutch && !clutch);
+  if (brake !== s.prevBrake) emit(brake ? 'Bremspedal betätigt' : 'Bremspedal frei', ['HLIR-005'], 'pedal');
+  if (clutch !== s.prevClutch) emit(clutch ? 'Kupplungspedal betätigt' : 'Kupplungspedal frei', ['HLIR-007', 'SLR-003'], 'pedal');
   s.prevBrake = brake;
   s.prevClutch = clutch;
-
-  // --- Freigabe entfällt in AKTIV (GRA-LL-09) ------------------------------------
-  let blocked = false;
-  const istOk = vIst >= LIMITS.REGEL_MIN && vIst <= LIMITS.REGEL_MAX;
-  if (s.mode === MODE.AKTIV && (pedal || !istOk)) {
-    s.mode = MODE.BEREIT;
-    blocked = true;
-    const grund = brake ? 'Bremse' : clutch ? 'Kupplung' : `v_ist ${vIst.toFixed(1)} km/h außerhalb 30–200`;
-    const hl = brake ? ['GRA-HL-05'] : clutch ? ['GRA-HL-06'] : ['GRA-HL-04'];
-    emit(`Freigabe entfällt (${grund}) → AKTIV ⇒ BEREIT, Sollwert ${s.vSoll} km/h bleibt`,
-      ['GRA-LL-09', 'GRA-LL-08', 'GRA-LL-03', ...hl], 'state');
-    if (edgeButton) {
-      emit(`${BUTTON_LABEL[edgeButton]} gleichzeitig gedrückt – ohne Wirkung`, ['GRA-LL-09'], 'ignored');
-    }
+  if (s.mode === MODE.ACTIVE && (brake || clutch)) {
+    s.mode = MODE.STANDBY;
+    if (brake) emit('Bremse: ACTIVE ⇒ STANDBY, Regelung pausiert', ['HLFR-005', 'SLR-004'], 'state');
+    else emit('Auskuppeln: ACTIVE ⇒ STANDBY, Regelung pausiert', ['HLFR-006', 'SLR-003'], 'state');
   }
 
-  // --- Tastenbefehl -------------------------------------------------------------------
-  if (!blocked && edgeButton) {
-    if (pressedCount > 1) {
-      emit('Mehrere Tasten gleichzeitig gedrückt – neuer Befehl ignoriert', ['GRA-SYS-02'], 'ignored');
-    } else {
-      command(s, edgeButton, inp, pedal, emit);
-    }
+  // --- Tastenbefehle --------------------------------------------------------------------------------
+  if (BUTTONS.some((b) => edge[b])) {
+    const name = BUTTONS.filter((b) => edge[b]).map((b) => BUTTON_LABEL[b]).join(' und ');
+    if (!s.paramsOk) emit(`${name}: Parametersatz ungültig – ohne Wirkung`, ['HLRR-007'], 'ignored');
+    else if (s.bootLeft > 0) emit(`${name} während des Neustarts – ohne Wirkung`, ['HLRR-002', 'HLRR-003'], 'ignored');
+    else if (anyLost) emit(`${name} bei Signalausfall – GRA bleibt deaktiviert`, ['HLRR-005'], 'ignored');
+    else command(s, edge, inp, emit);
   }
 
-  // --- Hinweis beim Loslassen eines Pedals (GRA-LL-07, GRA-HL-08) -----------------------
-  if (pedalReleased && !pedal && s.mode === MODE.BEREIT && s.hasSoll) {
-    emit('Pedal frei – GRA bleibt in BEREIT und wartet auf einen neuen Tastendruck',
-      ['GRA-LL-07', 'GRA-HL-08'], 'info');
-  }
-
-  // --- Ausgänge (GRA-SYS-06 … 09) --------------------------------------------------------
+  // --- Ausgänge (HLIR-008 … 012) -------------------------------------------------------------------------
   const aSollRaw = computeASollRaw(s, inp.vIstRaw);
+  const isActive = s.mode === MODE.ACTIVE ? 1 : 0;
   const outputs = {
-    funktionAktiv: s.mode === MODE.AKTIV ? 1 : 0, // Motor
-    funktionsstatus: s.mode === MODE.AKTIV ? 1 : 0, // Anzeige
-    vSollDisplay: s.hasSoll ? s.vSoll : 0, // uint8
     aSollRaw, // int8, 1/16 m/s²
     aSoll: aSollRaw / 16,
+    funktionAktiv: isActive, // an Motor
+    statusOn: s.mode === MODE.OFF ? 0 : 1, // Funktionsstatus ON/OFF
+    statusActive: isActive, // Funktionsstatus ACTIVE/STANDBY
+    vSollDisplay: s.hasSoll ? s.vSoll : 0,
   };
 
-  // Anzeige wird bei jeder Zustands- oder Sollwertänderung aktualisiert (GRA-LL-12)
-  if (before.mode !== s.mode || before.hasSoll !== s.hasSoll || before.vSoll !== s.vSoll) {
+  // Geänderte Ausgaben dem auslösenden Ereignis zuordnen
+  const changed = [];
+  if (before.mode !== s.mode) {
+    if (before.mode === MODE.OFF || s.mode === MODE.OFF) changed.push('HLIR-010');
+    if (before.mode !== MODE.OFF && s.mode !== MODE.OFF) changed.push('HLIR-011');
+    if (before.mode === MODE.ACTIVE || isActive) changed.push('HLIR-009');
+  }
+  if (before.vSoll !== s.vSoll) changed.push('HLIR-012');
+  if (changed.length && events.length) {
     const last = events[events.length - 1];
-    const ids = ['GRA-LL-12', 'GRA-HL-09', 'GRA-SYS-07'];
-    if (before.mode !== s.mode) ids.push('GRA-SYS-06', 'GRA-SYS-08');
-    if (last) last.ids = [...new Set([...last.ids, ...ids])];
+    last.ids = [...new Set([...last.ids, 'HLFR-010', ...changed, 'SLR-002'])];
   }
 
-  const active = [];
-  if (s.mode === MODE.AKTIV) active.push('GRA-LL-11', 'GRA-SYS-09', 'GRA-HL-04');
-  if (pedal && s.mode !== MODE.AUS) active.push('GRA-LL-07');
-
-  return { outputs, freigabe: freigabe(s, inp), events, active };
+  const active = aSollRaw > 0 ? ['HLFR-009', 'HLIR-006', 'HLIR-008', 'SLR-001'] : [];
+  const ready = s.paramsOk && s.bootLeft === 0 && !anyLost;
+  return { outputs, allowed: activateAllowed(s, inp), ready, events, active };
 }
 
-function command(s, b, inp, pedal, emit) {
+/** Tastenbefehl ausführen. ANNAHME bei Gleichzeitigkeit: ON/OFF vor Pause/Resume vor v_soll±. */
+function command(s, edge, inp, emit) {
+  const P = s.params;
+
+  if (edge.switchFn) {
+    const from = s.mode;
+    if (from === MODE.OFF) s.mode = MODE.STANDBY;
+    else switchOff(s);
+    emit(`ON/OFF: ${from} ⇒ ${s.mode}`, ['HLFR-001', BUTTON_REQ.switchFn], 'state');
+    return;
+  }
+
+  const b = edge.resume ? 'resume' : edge.plus ? 'plus' : 'minus';
   const name = BUTTON_LABEL[b];
-  const sig = ['GRA-SYS-01', 'GRA-HL-02'];
+  const sig = BUTTON_REQ[b];
 
-  if (b === 'switchFn') {
-    if (s.mode === MODE.AUS) {
-      s.mode = MODE.BEREIT;
-      emit('Schalter: AUS ⇒ BEREIT', ['GRA-LL-02', ...sig], 'state');
-    } else if (s.mode === MODE.BEREIT) {
-      s.mode = MODE.AUS;
-      s.hasSoll = false;
-      s.vSoll = 0;
-      emit('Schalter: BEREIT ⇒ AUS, Sollwert gelöscht', ['GRA-LL-02', 'GRA-LL-03', 'GRA-HL-10', 'GRA-SYS-05', ...sig], 'state');
-    } else {
-      s.mode = MODE.BEREIT;
-      emit(`Schalter: AKTIV ⇒ BEREIT (Pause), Sollwert ${s.vSoll} km/h bleibt`, ['GRA-LL-02', 'GRA-LL-03', 'GRA-HL-07', ...sig], 'state');
-    }
+  if (s.mode === MODE.OFF) {
+    emit(`${name} in OFF – ohne Wirkung`, ['HLFR-001', sig], 'ignored');
     return;
   }
 
-  if (s.mode === MODE.AUS) {
-    emit(`${name} in AUS – ohne Wirkung`, ['GRA-LL-02', ...sig], 'ignored');
-    return;
-  }
-  if (pedal) {
-    emit(`${name} bei betätigtem Pedal – ignoriert`, ['GRA-LL-07', 'GRA-SYS-03', ...sig], 'ignored');
-    return;
-  }
-
-  if (b === 'plus' || b === 'minus') {
-    if (!s.hasSoll) {
-      // Übernahme des gerundeten Istwerts (GRA-LL-04, GRA-SYS-04)
-      let v = roundRaw(inp.vIstRaw);
-      const ids = ['GRA-LL-04', 'GRA-SYS-04', 'GRA-HL-03', ...sig];
-      if (v > LIMITS.SOLL_MAX) {
-        v = LIMITS.SOLL_MAX; // nicht spezifiziert – siehe Vorab-Review
-        emit('Gerundeter Istwert > 255 km/h – Simulation begrenzt auf 255 (nicht spezifiziert)', ['GRA-SYS-04', 'GRA-SYS-05'], 'warn');
-      }
-      s.hasSoll = true;
-      s.vSoll = v;
-      const f = freigabe(s, inp);
-      if (f.ok) {
-        s.mode = MODE.AKTIV;
-        emit(`${name}: Istwert ${v} km/h übernommen, Freigabe ⇒ AKTIV`, [...ids, 'GRA-LL-08'], 'state');
-      } else {
-        emit(`${name}: Istwert ${v} km/h übernommen, keine Freigabe ⇒ bleibt BEREIT`, [...ids, 'GRA-LL-08'], 'state');
-      }
+  if (s.mode === MODE.STANDBY) {
+    const req = b === 'resume' ? 'HLFR-003' : 'HLFR-002';
+    const f = activateAllowed(s, inp);
+    if (!f.ok) {
+      const grund = !f.bremseFrei ? 'Bremse betätigt' : !f.kupplungFrei ? 'Kupplung betätigt'
+        : `v_ist außerhalb ${P.V_SOLL_MIN}–${P.V_SOLL_MAX} km/h`;
+      emit(`${name}: ACTIVATE_ALLOWED nicht erfüllt (${grund}) – bleibt STANDBY`, [req, sig], 'ignored');
       return;
     }
-    const delta = b === 'plus' ? LIMITS.SCHRITT : -LIMITS.SCHRITT;
-    const next = Math.max(LIMITS.SOLL_MIN, Math.min(LIMITS.SOLL_MAX, s.vSoll + delta));
-    if (next === s.vSoll) {
-      emit(`${name}: Grenze ${s.vSoll} km/h erreicht – Sollwert bleibt`, ['GRA-LL-05', 'GRA-SYS-05', ...sig], 'ignored');
-      return;
-    }
-    s.vSoll = next;
-    const ids = ['GRA-LL-05', 'GRA-LL-10', 'GRA-HL-03', ...sig];
-    if (s.mode === MODE.AKTIV) {
-      if (!freigabe(s, inp).ok) {
-        s.mode = MODE.BEREIT;
-        emit(`${name}: Sollwert ${next} km/h außerhalb 30–200 ⇒ BEREIT, Wert bleibt gespeichert`, [...ids, 'GRA-HL-04'], 'state');
-      } else {
-        emit(`${name}: Sollwert ⇒ ${next} km/h`, ids, 'info');
-      }
-    } else {
-      emit(`${name}: Sollwert ⇒ ${next} km/h, Regelung bleibt pausiert`, [...ids, 'GRA-HL-08'], 'info');
-    }
+    s.mode = MODE.ACTIVE;
+    s.hasSoll = true;
+    s.vSoll = roundRaw(inp.vIstRaw);
+    emit(`${name}: STANDBY ⇒ ACTIVE, Sollgeschwindigkeit = aktuelle Geschwindigkeit ${s.vSoll} km/h`, [req, sig, 'HLIR-006'], 'state');
     return;
   }
 
+  // ACTIVE
   if (b === 'resume') {
-    if (s.mode === MODE.AKTIV) {
-      emit('Resume in AKTIV – ohne Wirkung', ['GRA-LL-06', ...sig], 'ignored');
-      return;
-    }
-    const f = freigabe(s, inp);
-    if (f.ok) {
-      s.mode = MODE.AKTIV;
-      emit(`Resume: Regelung auf ${s.vSoll} km/h fortgesetzt ⇒ AKTIV`, ['GRA-LL-06', 'GRA-LL-08', 'GRA-HL-07', ...sig], 'state');
-    } else {
-      const fehlt = !f.zielGespeichert ? 'kein Ziel gespeichert'
-        : !f.istImBereich ? 'v_ist außerhalb 30–200 km/h'
-        : 'Sollwert außerhalb 30–200 km/h';
-      emit(`Resume ohne Freigabe (${fehlt}) – ohne Wirkung`, ['GRA-LL-06', 'GRA-LL-08', ...sig], 'ignored');
-    }
+    s.mode = MODE.STANDBY;
+    emit('Pause/Resume: ACTIVE ⇒ STANDBY, Regelung pausiert', ['HLFR-004', sig], 'state');
+    return;
   }
+  if (edge.plus && edge.minus) {
+    emit('v_soll+ und v_soll− gleichzeitig – heben sich auf', ['HLFR-007', 'HLFR-008', BUTTON_REQ.plus, BUTTON_REQ.minus], 'ignored');
+    return;
+  }
+  const req = b === 'plus' ? 'HLFR-007' : 'HLFR-008';
+  // ANNAHME: Ein Schritt über die Grenze hinaus endet auf der Grenze
+  const next = Math.max(P.V_SOLL_MIN, Math.min(P.V_SOLL_MAX, s.vSoll + (b === 'plus' ? P.V_STEP : -P.V_STEP)));
+  if (next === s.vSoll) {
+    emit(`${name}: Grenze ${next} km/h erreicht – Sollgeschwindigkeit bleibt`, [req, sig], 'ignored');
+    return;
+  }
+  s.vSoll = next;
+  emit(`${name}: Sollgeschwindigkeit ⇒ ${next} km/h`, [req, sig], 'info');
 }

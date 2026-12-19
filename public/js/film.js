@@ -3,26 +3,26 @@
 // Bild für Bild aufnehmen (tools/record-video.mjs).
 import { SCENARIOS } from './scenarios.js';
 import { StateMachineView } from './statemachine.js';
-import { $, esc, ridHtml, store, Fade } from './ui.js';
+import { $, esc, ridHtml, store, Fade, TYPES } from './ui.js';
 import qrcode from '../vendor/qrcode/qrcode.mjs';
 
 const ECU_STEPS = [
   ['fsg', 'Funktions-Steuergerät', 'Es berechnet die GRA-Funktion: Es empfängt Daten von Lenkrad, Bremse und Getriebe und sendet Ergebnisse an Motor und Anzeige.'],
-  ['lenkrad', 'Lenkrad', 'Vier Drucktaster: Schalter (Ein/Aus/Pause), Plus, Minus und Resume – jeweils ein boolesches Signal.'],
-  ['bremse', 'Bremse', 'Liefert den Zustand des Bremspedals und die aktuelle Geschwindigkeit v_ist (uint16 in 1/256 km/h).'],
+  ['lenkrad', 'Lenkrad', 'Vier Drucktaster: ON/OFF, v_soll+, v_soll− und Pause/Resume.'],
+  ['bremse', 'Bremse', 'Liefert den Zustand des Bremspedals und die aktuelle Geschwindigkeit v_ist.'],
   ['getriebe', 'Getriebe', 'Liefert den Zustand des Kupplungspedals – entscheidend für ein Fahrzeug mit Schaltgetriebe.'],
-  ['motor', 'Motor', 'Empfängt die Beschleunigungsanforderung a_soll (int8 in 1/16 m/s²) und „Funktion aktiv“.'],
-  ['anzeige', 'Anzeige', 'Empfängt Funktionsstatus und Sollgeschwindigkeit v_soll für das Tachoinstrument.'],
+  ['motor', 'Motor', 'Empfängt die Beschleunigungsanforderung a_soll und das Signal „Funktion aktiv“.'],
+  ['anzeige', 'Anzeige', 'Empfängt den Funktionsstatus (ON/OFF und ACTIVE/STANDBY) und die Sollgeschwindigkeit v_soll für das Tachoinstrument.'],
 ];
 
 const SM_STEPS = [
-  ['init', 'Start', 'Nach dem Fahrzeugstart ist die GRA in AUS, der Speicher ist leer.'],
-  ['AUS>BEREIT', 'Einschalten', 'Der Schalter versetzt die GRA in BEREIT. In AUS bleiben alle anderen Tasten wirkungslos.'],
-  ['BEREIT>AKTIV', 'Aktivieren', 'Plus oder Minus übernimmt bei leerem Speicher den Istwert, Resume setzt mit dem gespeicherten Ziel fort – beides nur mit Freigabe.'],
-  ['AKTIV>AKTIV', 'Regeln und anpassen', 'In AKTIV regelt die GRA über a_soll. Plus und Minus ändern das Ziel um je 1 km/h.'],
-  ['AKTIV>BEREIT', 'Unterbrechen', 'Schalter (Pause), Bremse, Kupplung oder ein Wert außerhalb 30–200 km/h führen zurück nach BEREIT. Der Sollwert bleibt erhalten.'],
-  ['BEREIT>BEREIT', 'Pausiert', 'In BEREIT ändern Plus und Minus einen vorhandenen Sollwert, ohne die Regelung zu starten.'],
-  ['BEREIT>AUS', 'Ausschalten', 'Der Schalter in BEREIT schaltet aus und löscht den Sollwert.'],
+  ['init', 'Start', 'Nach dem Fahrzeugstart ist die GRA deaktiviert (OFF).'],
+  ['OFF>STANDBY', 'Einschalten', 'ON/OFF schaltet von OFF nach STANDBY. In OFF bleiben alle anderen Taster wirkungslos.'],
+  ['STANDBY>ACTIVE', 'Aktivieren', 'v_soll+, v_soll− oder Pause/Resume starten die Regelung mit der aktuellen Geschwindigkeit, wenn ACTIVATE_ALLOWED erfüllt ist.'],
+  ['ACTIVE>ACTIVE', 'Regeln und anpassen', 'In ACTIVE fordert die GRA Beschleunigung an, solange v_ist unter v_soll liegt. v_soll+ und v_soll− ändern das Ziel um je 5 km/h.'],
+  ['ACTIVE>STANDBY', 'Pausieren', 'Pause/Resume, Bremse oder Auskuppeln führen zurück nach STANDBY.'],
+  ['STANDBY>OFF', 'Ausschalten', 'ON/OFF schaltet aus STANDBY nach OFF …'],
+  ['ACTIVE>OFF', 'Direkt nach OFF', '… und ebenso direkt aus ACTIVE. Auch ein Signalausfall oder ein interner Fehler deaktiviert die GRA.'],
 ];
 
 export class Film {
@@ -50,7 +50,7 @@ export class Film {
 
   buildChapters() {
     const req = store.req;
-    const count = (lv) => req.requirements.filter((r) => r.level === lv).length;
+    const count = (type) => req.requirements.filter((r) => r.type === type).length;
     const ch = [];
 
     ch.push({
@@ -61,7 +61,7 @@ export class Film {
         this.showCard(`<div class="inner"><div class="kicker">Praktikum Softwaredesign · Anforderungs-Review</div>
           <h1>Geschwindigkeitsregelanlage</h1>
           <p>Bedienung und Funktionssteuerung für ein Fahrzeug mit Schaltgetriebe</p>
-          <div class="meta">${esc(store.config.gruppe || 'WS 2025/26')}</div></div>`);
+          <div class="meta">${esc(store.config.gruppe || 'WiSe 2026/27')}</div></div>`);
       },
       beats: [[5.6, () => this.card.hide()]],
       dur: 7,
@@ -101,31 +101,27 @@ export class Film {
     });
 
     ch.push({
-      title: 'Drei Ebenen',
-      est: 18,
+      title: 'Aufbau der Anforderungen',
+      est: 20,
       enter: () => {
         this.ambient('aussen');
         this.caption(null);
-        const hl = store.byId.get('GRA-HL-06');
-        const ll = ['GRA-LL-07', 'GRA-LL-09'].map((i) => store.byId.get(i));
-        const sys = store.byId.get('GRA-SYS-03');
-        this.showPanel(`<h2>Anforderungen in drei Ebenen</h2>
-          <div class="lv3">
-            <div class="lv HL reveal"><div class="n">${count('HL')}</div><div class="t">High Level</div><div class="d">Kundensicht: Was erwartet der Fahrer?</div></div>
-            <div class="lv LL reveal"><div class="n">${count('LL')}</div><div class="t">Low Level</div><div class="d">Funktionen: Zustände, Tasten, Freigabe, Regelung</div></div>
-            <div class="lv SYS reveal"><div class="n">${count('SYS')}</div><div class="t">System</div><div class="d">Technische Vorgaben: Signale, Datentypen, Wertebereiche</div></div>
-          </div>
+        const box = (id) => `${ridHtml(id)}<br>${esc(store.byId.get(id).text)}`;
+        this.showPanel(`<h2>${req.requirements.length} Anforderungen: System-Level und High-Level</h2>
+          <div class="lv5">${Object.entries(TYPES).map(([type, [name, desc]]) =>
+            `<div class="lv ${type} reveal"><div class="n">${count(type)}</div><div class="t">${name}</div><div class="d">${type} · ${desc}</div></div>`).join('')}</div>
           <div class="chain">
-            <div class="box reveal">${ridHtml(hl.id, { full: true })}<br>${esc(hl.text)}</div><div class="arrow reveal">→</div>
-            <div class="box reveal">${ll.map((r) => ridHtml(r.id, { full: true })).join(' ')}<br>Pedal ⇒ Tasten ignorieren, Regelung unterbrechen</div><div class="arrow reveal">→</div>
-            <div class="box reveal">${ridHtml(sys.id, { full: true })}<br>Brems- und Kupplungspedal unabhängig auswerten</div>
-          </div>`);
+            <div class="box reveal">${box('SLR-003')}</div><div class="arrow reveal">→</div>
+            <div class="box reveal">${box('HLFR-006')}</div><div class="arrow reveal">→</div>
+            <div class="box reveal">${box('HLIR-007')}</div>
+          </div>
+          <p class="muted chain-note">Beispiel Kupplung: vom Schaltgetriebe bis zum Signal. Die Verknüpfung ist eine Zuordnung dieser Präsentation.</p>`);
       },
-      beats: [[0.6, () => this.reveal(0)], [1.6, () => this.reveal(1)], [2.6, () => this.reveal(2)],
-        [5, () => { this.reveal(3); this.caption('Rückverfolgbarkeit', 'Jede Anforderung verweist auf die Ebene darüber – vom Kundenwunsch bis zum Signal.'); }],
-        [7, () => { this.reveal(4); this.reveal(5); }], [9.5, () => { this.reveal(6); this.reveal(7); }],
-        [16.6, () => { this.panel.hide(); this.caption(null); }]],
-      dur: 18,
+      beats: [[0.6, () => this.reveal(0)], [1.6, () => this.reveal(1)], [2.6, () => this.reveal(2)], [3.6, () => this.reveal(3)], [4.6, () => this.reveal(4)],
+        [7, () => this.reveal(5)],
+        [9, () => { this.reveal(6); this.reveal(7); }], [11.5, () => { this.reveal(8); this.reveal(9); }],
+        [18.6, () => this.panel.hide()]],
+      dur: 20,
     });
 
     ch.push({
@@ -133,10 +129,10 @@ export class Film {
       est: 3 + SM_STEPS.length * 4 + 1.5,
       enter: () => {
         this.ambient('fahrer');
-        this.showPanel('<h2>Drei Zustände: AUS · BEREIT · AKTIV</h2><div id="film-sm"></div>');
+        this.showPanel('<h2>Drei Zustände: OFF · STANDBY · ACTIVE</h2><div id="film-sm"></div>');
         this.sm = new StateMachineView($('#film-sm'));
-        this.sm.set('AUS');
-        this.caption('Zustandsautomat', 'Die Low-Level-Anforderungen beschreiben die Übergänge zwischen drei Zuständen.');
+        this.sm.set('OFF');
+        this.caption('Zustandsautomat', 'Die funktionalen Anforderungen beschreiben die Übergänge zwischen drei Zuständen.');
       },
       beats: SM_STEPS.map(([k, t, x], i) => [2.5 + i * 4, () => {
         this.sm.focus(k);
@@ -175,13 +171,13 @@ export class Film {
       enter: () => {
         this.ambient('orbit');
         const ids = req.requirements.map((r) => r.id);
-        this.showPanel(`<h2>Abdeckung durch die Szenarien</h2><div class="covgrid">${ids.map((id) => ridHtml(id, { full: true })).join('')}</div>`);
+        this.showPanel(`<h2>Abdeckung durch die Szenarien</h2><div class="covgrid">${ids.map((id) => ridHtml(id)).join('')}</div>`);
         this.covIds = ids;
         // Abdeckung aus der echten Logik (alle Szenarien durchgerechnet), unabhängig davon,
         // ob live Kapitel übersprungen wurden.
         for (const set of store.scenarioIds.values()) set.forEach((id) => this.coverage.add(id));
         const n = ids.filter((id) => this.coverage.has(id)).length;
-        this.caption('Abdeckung', `${n} von ${ids.length} Anforderungen wurden in den sechs Szenarien sichtbar ausgelöst – direkt aus der laufenden Logik ermittelt.`);
+        this.caption('Abdeckung', `${n} von ${ids.length} Anforderungen werden in den ${SCENARIOS.length} Szenarien ausgelöst. Die Zeiten (HLPR) und die MTBF (HLRR-001) lassen sich so nicht nachweisen, dafür braucht es Messung und Analyse.`);
       },
       beats: Array.from({ length: req.requirements.length }, (_, i) => [1 + i * 0.18, () => {
         const id = this.covIds?.[i];
@@ -190,19 +186,19 @@ export class Film {
       dur: 12,
     });
 
+    const punkte = store.config.offenePunkte ?? [];
+    const diskDur = 5 + punkte.length * 2.4;
     ch.push({
-      title: 'Festlegungen und offene Fragen',
-      est: 16,
+      title: 'Parameter und offene Punkte',
+      est: diskDur,
       enter: () => {
         this.ambient('aussen');
-        const fest = store.req.notes['Festlegungen für diesen Entwurf'] ?? [];
-        const fragen = store.req.notes['Offene Fragen für das Review'] ?? [];
-        this.showPanel(`<h2>Zur Diskussion</h2><div class="questions">
-          <h3>Festlegungen der Gruppe</h3>${fest.map((p) => `<p class="reveal">${esc(p)}</p>`).join('')}
-          <h3>Offene Fragen</h3>${fragen.map((p) => `<p class="reveal">${esc(p)}</p>`).join('')}</div>`);
+        this.showPanel(`<h2>Zur Diskussion</h2>
+          <div class="param-row">${req.parameters.filter((p) => p.key !== 'ACTIVATE_ALLOWED').map((p) => `<span><code>${esc(p.key)}</code> ${esc(p.value)}</span>`).join('')}</div>
+          <div class="questions"><h3>Beim Umsetzen aufgefallen</h3><ul>${punkte.map((p) => `<li class="reveal">${esc(p)}</li>`).join('')}</ul></div>`);
       },
-      beats: Array.from({ length: 8 }, (_, i) => [0.5 + i * 1.6, () => this.reveal(i)]).concat([[15, () => this.panel.hide()]]),
-      dur: 16,
+      beats: punkte.map((_, i) => [0.8 + i * 2.2, () => this.reveal(i)]).concat([[diskDur - 1, () => this.panel.hide()]]),
+      dur: diskDur,
     });
 
     ch.push({

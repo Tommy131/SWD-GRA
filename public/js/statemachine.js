@@ -1,34 +1,34 @@
-// Zustandsautomat AUS / BEREIT / AKTIV als SVG – hebt den aktuellen Zustand
+// Zustandsautomat OFF / STANDBY / ACTIVE als SVG – hebt den aktuellen Zustand
 // und den zuletzt genommenen Übergang hervor.
 
 const NS = 'http://www.w3.org/2000/svg';
 
 const NODES = {
-  AUS: { x: 110, y: 150, label: 'AUS', sub: 'Speicher leer' },
-  BEREIT: { x: 400, y: 150, label: 'BEREIT', sub: 'eingeschaltet / Pause' },
-  AKTIV: { x: 690, y: 150, label: 'AKTIV', sub: 'regelt auf Sollwert' },
+  OFF: { x: 110, y: 150, label: 'OFF', sub: 'deaktiviert' },
+  STANDBY: { x: 400, y: 150, label: 'STANDBY', sub: 'eingeschaltet' },
+  ACTIVE: { x: 690, y: 150, label: 'ACTIVE', sub: 'regelt auf v_soll' },
 };
 
 // Übergänge: Pfad, Beschriftung, Anforderungen
 const EDGES = [
-  { key: 'init', d: 'M 110 34 L 110 88', label: 'Start', lx: 150, ly: 52, ids: ['GRA-LL-01'] },
-  { key: 'AUS>BEREIT', d: 'M 172 128 C 230 92, 280 92, 338 128', label: 'Schalter', lx: 255, ly: 86, ids: ['GRA-LL-02'] },
-  { key: 'BEREIT>AUS', d: 'M 338 172 C 280 208, 230 208, 172 172', label: 'Schalter · Sollwert löschen', lx: 255, ly: 226, ids: ['GRA-LL-02', 'GRA-LL-03'] },
-  { key: 'BEREIT>AKTIV', d: 'M 462 128 C 520 92, 570 92, 628 128', label: 'Plus/Minus (Speicher leer) · Resume — mit Freigabe', lx: 545, ly: 72, ids: ['GRA-LL-04', 'GRA-LL-06', 'GRA-LL-08'] },
-  { key: 'AKTIV>BEREIT', d: 'M 628 172 C 570 208, 520 208, 462 172', label: 'Schalter (Pause) · Bremse/Kupplung · Bereich verlassen', lx: 545, ly: 232, ids: ['GRA-LL-02', 'GRA-LL-09', 'GRA-LL-10'] },
-  { key: 'BEREIT>BEREIT', d: 'M 372 210 C 340 290, 460 290, 428 210', label: 'Plus/Minus ±1 km/h · Resume ohne Freigabe', lx: 400, ly: 300, ids: ['GRA-LL-05', 'GRA-LL-06'] },
-  { key: 'AKTIV>AKTIV', d: 'M 662 210 C 630 290, 750 290, 718 210', label: 'Plus/Minus ±1 km/h · a_soll regeln', lx: 690, ly: 300, ids: ['GRA-LL-05', 'GRA-LL-11'] },
+  { key: 'init', d: 'M 26 66 L 66 104', label: 'Start', lx: 34, ly: 40, ids: ['HLRR-006'] },
+  { key: 'OFF>STANDBY', d: 'M 172 128 C 230 92, 280 92, 338 128', label: 'ON/OFF', lx: 255, ly: 76, ids: ['HLFR-001'] },
+  { key: 'STANDBY>OFF', d: 'M 338 172 C 280 208, 230 208, 172 172', label: 'ON/OFF', lx: 255, ly: 222, ids: ['HLFR-001'] },
+  { key: 'STANDBY>ACTIVE', d: 'M 462 128 C 520 92, 570 92, 628 128', label: 'v_soll± · Pause/Resume', lx: 545, ly: 76, ids: ['HLFR-002', 'HLFR-003'] },
+  { key: 'ACTIVE>STANDBY', d: 'M 628 172 C 570 208, 520 208, 462 172', label: 'Pause/Resume · Bremse · Kupplung', lx: 530, ly: 222, ids: ['HLFR-004', 'HLFR-005', 'HLFR-006'] },
+  { key: 'ACTIVE>OFF', d: 'M 690 104 C 690 6, 110 6, 110 104', label: 'ON/OFF · Signalausfall · interner Fehler', lx: 400, ly: -4, ids: ['HLFR-001', 'HLRR-002', 'HLRR-005'] },
+  { key: 'ACTIVE>ACTIVE', d: 'M 662 196 C 630 280, 750 280, 718 196', label: 'v_soll± um 5 km/h · a_soll', lx: 690, ly: 282, ids: ['HLFR-007', 'HLFR-008', 'HLFR-009'] },
 ];
 
 export class StateMachineView {
   constructor(host, { onIdClick } = {}) {
     this.svg = document.createElementNS(NS, 'svg');
-    this.svg.setAttribute('viewBox', '0 0 800 320');
+    this.svg.setAttribute('viewBox', '0 -24 800 330');
     this.svg.setAttribute('class', 'sm');
     this.svg.setAttribute('role', 'img');
     this.svg.setAttribute('aria-label', 'Zustandsautomat der GRA');
     this.svg.innerHTML = `<defs>
-      <marker id="sm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <marker id="sm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
         <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>`;
     this.edges = {};
     for (const e of EDGES) {
@@ -38,7 +38,7 @@ export class StateMachineView {
       t.textContent = e.label;
       g.append(t);
       const ids = el('text', { x: e.lx, y: e.ly + 15, 'text-anchor': 'middle', class: 'sm-ids' });
-      ids.textContent = e.ids.map((i) => i.replace('GRA-', '')).join(' · ');
+      ids.textContent = e.ids.join(' · ');
       g.append(ids);
       if (onIdClick) {
         g.style.cursor = 'pointer';
@@ -82,7 +82,7 @@ export class StateMachineView {
     g._t = setTimeout(() => g.classList.remove('flash'), 2200);
   }
 
-  /** Selbstschleifen bei Sollwertänderung ohne Zustandswechsel */
+  /** Selbstschleife bei Sollwertänderung ohne Zustandswechsel */
   pulseSelf(mode) {
     this.flash(`${mode}>${mode}`);
   }
@@ -99,5 +99,3 @@ function el(name, attrs) {
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   return e;
 }
-
-export const SM_EDGES = EDGES;

@@ -1,8 +1,8 @@
 // Simulation: Funktionssteuergerät (gra-logic) + einfaches Fahrzeugmodell mit Schaltgetriebe.
 // Läuft vollständig lokal im Browser – jede Besucherin, jeder Besucher hat eine eigene Instanz.
-import { createGra, step, MODE, kmhToRaw, BUTTONS } from './gra-logic.js';
+import { createGra, step, kmhToRaw, CYCLE_MS } from './gra-logic.js';
 
-const ECU_DT = 0.01; // Zykluszeit Funktionssteuergerät: 10 ms
+const ECU_DT = CYCLE_MS / 1000; // Zykluszeit des Funktionssteuergeräts
 const RPM_PER_KMH = [0, 115, 66, 46, 36, 29, 24]; // Gang 0 = Leerlauf
 const GEAR_FORCE = [0, 1.0, 0.8, 0.62, 0.5, 0.42, 0.36];
 const A_ENGINE = 4.2; // m/s² im 1. Gang bei voller Last
@@ -24,7 +24,7 @@ export class Simulation {
     this.t = 0;
     this.acc = 0;
     this.gra = createGra();
-    this.input = { switchFn: 0, plus: 0, minus: 0, resume: 0, brake: 0, clutch: 0, gas: 0 };
+    this.input = { switchFn: 0, plus: 0, minus: 0, resume: 0, brake: 0, clutch: 0, gas: 0, lostLenkrad: 0, lostBremse: 0, lostGetriebe: 0, fault: 0 };
     this.veh = { v: kmh / 3.6, gear, gasPos: 0, brakePos: 0, clutchPos: 0, aEngine: 0, a: 0, dist: 0, rpm: 800 };
     this.timers = [];
     this.driver = null; // Fahrermodell für Szenarien
@@ -165,10 +165,10 @@ export class Simulation {
     if (engaged) {
       const fahrer = veh.gasPos * aMax - drag(veh.v);
       if (out.funktionAktiv) {
-        // Übertreten mit dem Gaspedal bleibt möglich; ohne Gas setzt der Motor a_soll um
-        // (Schubbetrieb bis 1,5 m/s² zusätzlich zum Fahrwiderstand).
-        aCmd = veh.gasPos > 0.05 ? Math.max(fahrer, out.aSoll) : out.aSoll;
-        aCmd = Math.max(aCmd, -drag(veh.v) - 1.5);
+        // Der Motor setzt a_soll um. Ohne Anforderung (a_soll = 0) rollt das Fahrzeug aus.
+        // Übertreten mit dem Gaspedal bleibt möglich.
+        const gra = out.aSollRaw > 0 ? out.aSoll : -drag(veh.v);
+        aCmd = veh.gasPos > 0.05 ? Math.max(fahrer, gra) : gra;
       } else {
         aCmd = fahrer;
       }
@@ -193,8 +193,6 @@ export class Simulation {
     return new Set(this.coverage.keys());
   }
 }
-
-export { MODE, BUTTONS };
 
 // ---------------------------------------------------------------------------------------
 // Szenario-Abspieler: Schritte nacheinander, jeweils mit Aktion, Untertitel, Kamera und Wartebedingung.
@@ -292,9 +290,3 @@ export function dryRun(scenario) {
   }
   return { ids: sim.coverageIds(), duration: sim.t, log: sim.log };
 }
-
-export const MODE_LABEL = {
-  [MODE.AUS]: 'AUS',
-  [MODE.BEREIT]: 'BEREIT',
-  [MODE.AKTIV]: 'AKTIV',
-};

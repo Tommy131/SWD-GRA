@@ -7,7 +7,7 @@ import { StateMachineView } from './statemachine.js';
 import { Film } from './film.js';
 import { Review } from './review.js';
 import { RequirementsView } from './reqs.js';
-import { BUTTONS, SIGNAL } from './gra-logic.js';
+import { BUTTONS, SIGNAL, SOURCES, MODE } from './gra-logic.js';
 import { $, $$, esc, fmt, ridHtml, store, indexRequirements, initTooltips, Fade } from './ui.js';
 
 const RECORD = new URLSearchParams(location.search).has('record');
@@ -211,9 +211,9 @@ function updateHud() {
   $('#hud-vist').textContent = fmt(sim.kmh);
   $('#hud-vsoll').textContent = out.vSollDisplay > 0 ? out.vSollDisplay : '–';
   $('#hud-asoll').textContent = `${out.aSoll > 0 ? '+' : ''}${fmt(out.aSoll, 2)}`;
-  const frei = sim.lastResult.freigabe.ok;
+  const frei = sim.lastResult.allowed.ok && sim.lastResult.ready;
   $('#hud-frei').textContent = frei ? '✔' : '✘';
-  $('#hud-frei').style.color = frei ? 'var(--aktiv)' : 'var(--muted)';
+  $('#hud-frei').style.color = frei ? 'var(--active)' : 'var(--muted)';
 }
 
 // ---------------------------------------------------------------------------------------
@@ -225,7 +225,7 @@ function bindSim() {
       case 'event':
         addTicker(data);
         if (view === 'simulator') addLog(data);
-        if (smView && /Sollwert ⇒/.test(data.text)) smView.pulseSelf(sim.mode);
+        if (smView && /Sollgeschwindigkeit ⇒/.test(data.text)) smView.pulseSelf(MODE.ACTIVE);
         break;
       case 'caption':
         setCaption(data.title, data.text);
@@ -354,6 +354,16 @@ function buildSimulator() {
   $('#gas').addEventListener('input', (e) => {
     takeOver();
     gasSlider = +e.target.value / 100;
+  });
+  $('#faults').innerHTML = Object.entries(SOURCES).map(([k, s]) =>
+    `<button class="btn" data-lost="${k}" title="${esc(s.signals)}">Ausfall ${esc(s.name)}</button>`).join('') +
+    '<button class="btn" id="fault-int">Interner Fehler</button>';
+  $('#faults').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    takeOver();
+    if (b.dataset.lost) sim.input[b.dataset.lost] = sim.input[b.dataset.lost] ? 0 : 1;
+    else sim.press('fault');
   });
   $('#gear-up').addEventListener('click', () => { takeOver(); sim.shift(sim.veh.gear + 1); });
   $('#gear-down').addEventListener('click', () => { takeOver(); sim.shift(sim.veh.gear - 1); });
@@ -506,15 +516,16 @@ const SIGNAL_ROWS = [
   [SIGNAL.resume, (s) => s.input.resume ? 1 : 0],
   ['Bremse → FSG', null],
   ['Bremspedal', (s) => s.input.brake ? 1 : 0],
-  ['v_ist (uint16)', (s) => `${Math.round(s.kmh * 256)} ≙ ${fmt(s.kmh, 2)} km/h`],
+  ['v_ist (uint16*)', (s) => `${Math.round(s.kmh * 256)} ≙ ${fmt(s.kmh, 2)} km/h`],
   ['Getriebe → FSG', null],
   ['Kupplungspedal', (s) => s.input.clutch ? 1 : 0],
   ['FSG → Motor', null],
-  ['a_soll (int8)', (s) => `${s.lastResult.outputs.aSollRaw} ≙ ${fmt(s.lastResult.outputs.aSoll, 3)} m/s²`],
+  ['a_soll (int8*)', (s) => `${s.lastResult.outputs.aSollRaw} ≙ ${fmt(s.lastResult.outputs.aSoll, 3)} m/s²`],
   ['Funktion aktiv', (s) => s.lastResult.outputs.funktionAktiv],
   ['FSG → Anzeige', null],
-  ['Funktionsstatus', (s) => s.lastResult.outputs.funktionsstatus],
-  ['v_soll (uint8)', (s) => s.lastResult.outputs.vSollDisplay],
+  ['Status ON/OFF', (s) => s.lastResult.outputs.statusOn],
+  ['Status ACTIVE/STANDBY', (s) => s.lastResult.outputs.statusActive],
+  ['v_soll (uint8*)', (s) => s.lastResult.outputs.vSollDisplay],
 ];
 function buildSignals() {
   $('#signals').innerHTML = SIGNAL_ROWS.map(([name, f], i) =>
@@ -522,14 +533,13 @@ function buildSignals() {
 }
 
 const CHECKS = [
-  ['pedaleFrei', 'Beide Pedale frei'],
-  ['zielGespeichert', 'Ziel gespeichert'],
-  ['istImBereich', 'v_ist in 30–200 km/h (ungerundet)'],
-  ['sollImBereich', 'Sollwert in 30–200 km/h'],
+  ['istImBereich', '30 km/h ≤ v_ist ≤ 200 km/h'],
+  ['bremseFrei', 'Bremse = 0'],
+  ['kupplungFrei', 'Kupplung = 0'],
 ];
 function updatePanel() {
   smView.set(sim.mode);
-  const f = sim.lastResult.freigabe;
+  const f = sim.lastResult.allowed;
   $('#checks').innerHTML = CHECKS.map(([k, t]) => `<li class="${f[k] ? 'ok' : ''}">${t}</li>`).join('');
   for (const tr of $$('#signals tr[data-i]')) {
     const v = String(SIGNAL_ROWS[tr.dataset.i][1](sim));
@@ -541,6 +551,7 @@ function updatePanel() {
   for (const el of $$('#cov .rid')) el.classList.toggle('in', cov.has(el.dataset.id));
   const n = store.req.requirements.filter((r) => cov.has(r.id)).length;
   $('#cov-count').textContent = `${n}/${store.req.requirements.length}`;
+  for (const b of $$('[data-lost]')) b.classList.toggle('on', !!sim.input[b.dataset.lost]);
   $('#gear').textContent = sim.veh.gear === 0 ? 'N' : sim.veh.gear;
   if (player.scenario) {
     const b = $(`.scn[data-scn="${player.scenario.id}"] .bar i`);

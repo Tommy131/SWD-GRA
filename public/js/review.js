@@ -1,6 +1,6 @@
 // Live-Review: Rückmeldungen erfassen, in Echtzeit anzeigen (Server-Sent Events),
 // zustimmen, moderieren und exportieren.
-import { $, $$, esc, ridHtml, store } from './ui.js';
+import { $, $$, esc, ridHtml, store, TYPES } from './ui.js';
 
 const KAT = {
   vollstaendigkeit: ['Vollständigkeit', 'Fehlt etwas? Fall nicht abgedeckt?'],
@@ -75,10 +75,9 @@ export class Review {
   // ---------------------------------------------------------------------------------
   buildForm() {
     const sel = $('#f-req');
-    const groups = { HL: 'High Level', LL: 'Low Level', SYS: 'System' };
     sel.innerHTML = '<option value="">Allgemein / ohne Bezug</option>' +
-      Object.entries(groups).map(([lv, name]) => `<optgroup label="${name}">${store.req.requirements
-        .filter((r) => r.level === lv)
+      Object.entries(TYPES).map(([type, [name]]) => `<optgroup label="${name}">${store.req.requirements
+        .filter((r) => r.type === type)
         .map((r) => `<option value="${r.id}">${r.id} – ${esc(r.text.slice(0, 60))}${r.text.length > 60 ? ' …' : ''}</option>`).join('')}</optgroup>`).join('');
     const preview = () => {
       const r = store.byId.get(sel.value);
@@ -248,7 +247,7 @@ export class Review {
           <button class="btn ghost del" type="button" title="Löschen">🗑</button></div>`
       : '';
     return `<li class="review-item ${this.fresh.has(x.id) ? 'new' : ''}" data-id="${esc(x.id)}" data-cat="${esc(x.kategorie)}">
-      <div class="head"><span class="nr">#${x.nr}</span>${r ? ridHtml(r.id, { full: true }) : '<span class="muted">allgemein</span>'}
+      <div class="head"><span class="nr">#${x.nr}</span>${r ? ridHtml(r.id) : '<span class="muted">allgemein</span>'}
         <span class="cat">${esc(KAT[x.kategorie]?.[0] ?? x.kategorie)}</span><span class="status ${esc(x.status)}">${esc(x.status)}</span></div>
       <div class="text">${esc(x.text)}</div>
       ${r ? `<p class="reqtext">„${esc(r.text)}“</p>` : ''}

@@ -35,11 +35,11 @@
       <div class="stage" id="stage"></div>
 
       <div class="hud" id="hud" aria-live="off">
-        <div class="hud-item"><span>Zustand</span><b id="hud-mode" class="mode-chip">AUS</b></div>
+        <div class="hud-item"><span>Zustand</span><b id="hud-mode" class="mode-chip">OFF</b></div>
         <div class="hud-item"><span>v_ist</span><b id="hud-vist">0</b><small>km/h</small></div>
         <div class="hud-item"><span>v_soll</span><b id="hud-vsoll">–</b><small>km/h</small></div>
         <div class="hud-item"><span>a_soll</span><b id="hud-asoll">0,00</b><small>m/s²</small></div>
-        <div class="hud-item"><span>Freigabe</span><b id="hud-frei">✘</b></div>
+        <div class="hud-item"><span title="ACTIVATE_ALLOWED">aktivierbar</span><b id="hud-frei">✘</b></div>
       </div>
       <ol class="ticker" id="ticker"></ol>
 
@@ -64,7 +64,7 @@
         <div class="film-start" id="film-start">
           <div class="film-start-inner">
             <h1>Geschwindigkeitsregelanlage</h1>
-            <p>Anforderungen für ein Fahrzeug mit Schaltgetriebe – vom Kundenwunsch bis zum Signal.</p>
+            <p>Anforderungen für ein Fahrzeug mit Schaltgetriebe – von der Systemebene bis zur Schnittstelle.</p>
             <button class="btn primary big" id="film-begin">▶ Präsentation starten</button>
             <p class="hint">Leertaste: Pause · ← / →: Kapitel · F: Vollbild</p>
             <p class="hint" id="video-link" hidden><a href="media/gra-praesentation.mp4" download>Video herunterladen (MP4)</a></p>
@@ -79,10 +79,10 @@
           <div class="pad-group">
             <span class="pad-title">Lenkradtasten</span>
             <div class="pad-row">
-              <button class="key" data-btn="switchFn"><b>ON/OFF</b><small>Schalter · 1</small></button>
-              <button class="key" data-btn="plus"><b>+</b><small>Plus · 2</small></button>
-              <button class="key" data-btn="minus"><b>−</b><small>Minus · 3</small></button>
-              <button class="key" data-btn="resume"><b>RES</b><small>Resume · 4</small></button>
+              <button class="key" data-btn="switchFn"><b>ON/OFF</b><small>Taste 1</small></button>
+              <button class="key" data-btn="plus"><b>+</b><small>v_soll+ · 2</small></button>
+              <button class="key" data-btn="minus"><b>−</b><small>v_soll− · 3</small></button>
+              <button class="key" data-btn="resume"><b>RES</b><small>Pause/Resume · 4</small></button>
             </div>
           </div>
           <div class="pad-group">
@@ -123,12 +123,17 @@
         <div id="sm-host"></div>
       </details>
       <details open>
-        <summary>Freigabe <span class="rid" data-id="GRA-LL-08">LL-08</span></summary>
+        <summary>ACTIVATE_ALLOWED <span class="rid HLFR" data-id="HLFR-002">HLFR-002</span> <span class="rid HLFR" data-id="HLFR-003">HLFR-003</span></summary>
         <ul class="checks" id="checks"></ul>
+      </details>
+      <details open>
+        <summary>Störungen simulieren <span class="rid HLRR" data-id="HLRR-002">HLRR-002</span> <span class="rid HLRR" data-id="HLRR-005">HLRR-005</span></summary>
+        <div class="free-drive" id="faults"></div>
       </details>
       <details>
         <summary>Signale der Schnittstelle</summary>
         <table class="signals" id="signals"></table>
+        <p class="muted small-note">* Datentyp ist eine Annahme der Simulation, die LLIR liegen noch nicht vor.</p>
       </details>
       <details open>
         <summary>Ereignisse und Anforderungen</summary>
@@ -145,7 +150,7 @@
   <section class="page" id="view-anforderungen" hidden>
     <div class="page-head">
       <div>
-        <h1>Anforderungen in drei Ebenen</h1>
+        <h1>Anforderungen: System-Level und High-Level</h1>
         <p class="muted" id="req-source"></p>
       </div>
       <input type="search" id="req-search" placeholder="Suchen (ID oder Text) …" aria-label="Anforderungen durchsuchen">

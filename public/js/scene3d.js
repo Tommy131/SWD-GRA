@@ -768,10 +768,10 @@ export class Stage {
     const wl = (x, y) => this.steering.localToWorld(V(x, y, 0.03));
     this.steering.updateMatrixWorld(true);
     this.viewLabels = [
-      mk('Schalter<small>DT_Switch_Function</small>', wl(-0.2, 0.07), 'lenkrad', 'left'),
-      mk('Resume<small>DT_Resume</small>', wl(-0.2, -0.065), 'lenkrad', 'left'),
-      mk('Plus<small>DT_v_soll_plus</small>', wl(0.2, 0.07), 'lenkrad', 'right'),
-      mk('Minus<small>DT_v_soll_neg</small>', wl(0.2, -0.065), 'lenkrad', 'right'),
+      mk('ON/OFF<small>DT_Switch_Function</small>', wl(-0.2, 0.07), 'lenkrad', 'left'),
+      mk('Pause/Resume<small>DT_Resume</small>', wl(-0.2, -0.065), 'lenkrad', 'left'),
+      mk('v_soll+<small>DT_v_soll_plus</small>', wl(0.2, 0.07), 'lenkrad', 'right'),
+      mk('v_soll−<small>DT_v_soll_neg</small>', wl(0.2, -0.065), 'lenkrad', 'right'),
       mk('Kupplung<small>Kupplungspedal</small>', V(-0.62, 0.66, -0.92), 'pedale'),
       mk('Bremse<small>Bremspedal</small>', V(-0.45, 0.69, -0.9), 'pedale'),
       mk('Gas<small>kein GRA-Eingang</small>', V(-0.28, 0.66, -0.92), 'pedale'),
@@ -844,7 +844,7 @@ export class Stage {
     this.lever.rotation.x = this.leverPos.z * 6;
 
     // Kombiinstrument
-    if (this.cluster.draw({ kmh: sim.kmh, rpm: veh.rpm, gear: veh.gear, mode: sim.mode, funktionsstatus: out.funktionsstatus, vSollDisplay: out.vSollDisplay, clutch: inp.clutch, brake: inp.brake })) {
+    if (this.cluster.draw({ kmh: sim.kmh, rpm: veh.rpm, gear: veh.gear, statusOn: out.statusOn, statusActive: out.statusActive, vSollDisplay: out.vSollDisplay, clutch: inp.clutch, brake: inp.brake })) {
       this.clusterTex.needsUpdate = true;
     }
 
@@ -921,16 +921,18 @@ export class Stage {
   updateSystem(dt, sim) {
     const inp = sim.input;
     const out = sim.lastResult.outputs;
-    const raw = Math.round(sim.kmh * 256);
-    const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
+      const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
     const sig = {
       lenkrad: `DT_Switch_Function ${inp.switchFn ? 1 : 0} · DT_v_soll_plus ${inp.plus ? 1 : 0}<br>DT_v_soll_neg ${inp.minus ? 1 : 0} · DT_Resume ${inp.resume ? 1 : 0}`,
-      bremse: `Bremspedal ${inp.brake ? 1 : 0}<br>v_ist ${fmt(sim.kmh)} km/h (uint16 ${raw})`,
+      bremse: `Bremspedal ${inp.brake ? 1 : 0}<br>v_ist ${fmt(sim.kmh)} km/h`,
       getriebe: `Kupplungspedal ${inp.clutch ? 1 : 0}`,
-      motor: `a_soll ${out.aSoll >= 0 ? '+' : ''}${fmt(out.aSoll, 2)} m/s² (int8 ${out.aSollRaw})<br>Funktion aktiv ${out.funktionAktiv}`,
-      anzeige: `Funktionsstatus ${out.funktionsstatus}<br>v_soll ${out.vSollDisplay} km/h (uint8)`,
-      fsg: `Zustand <b class="mode-${sim.mode}">${sim.mode}</b> · Freigabe ${sim.lastResult.freigabe.ok ? '✔' : '✘'}`,
+      motor: `a_soll ${out.aSoll >= 0 ? '+' : ''}${fmt(out.aSoll, 2)} m/s²<br>Funktion aktiv ${out.funktionAktiv}`,
+      anzeige: `ON/OFF ${out.statusOn} · ACTIVE/STANDBY ${out.statusActive}<br>v_soll ${out.vSollDisplay} km/h`,
+      fsg: `Zustand <b class="mode-${sim.mode}">${sim.mode}</b> · ${sim.lastResult.ready ? `ACTIVATE_ALLOWED ${sim.lastResult.allowed.ok ? '✔' : '✘'}` : 'gesperrt'}`,
     };
+    // Ausgefallene Eingangssignale: Beschriftung und Leitung rot, kein Signalfluss
+    const lost = { lenkrad: inp.lostLenkrad, bremse: inp.lostBremse, getriebe: inp.lostGetriebe };
+    for (const k of Object.keys(lost)) if (lost[k]) sig[k] = '<b class="lost">kein Signal</b>';
     for (const [k, l] of Object.entries(this.ecuLabels)) {
       if (l.last !== sig[k]) {
         l.sig.innerHTML = sig[k];
@@ -943,14 +945,16 @@ export class Stage {
       bremse: inp.brake ? 1 : 0.35,
       getriebe: inp.clutch ? 1 : 0.2,
       motor: out.funktionAktiv ? 0.4 + Math.min(0.6, Math.abs(out.aSoll) / 2) : 0.12,
-      anzeige: out.funktionsstatus ? 0.6 : 0.3,
+      anzeige: out.statusOn ? 0.6 : 0.3,
     };
     for (const l of this.links) {
       l.activity += (activity[l.from] - l.activity) * Math.min(1, dt * 6);
       const hl = this.highlight === l.from || this.highlight === 'fsg';
       l.phase += dt * (0.25 + l.activity * 0.9);
       l.tube.material.opacity = 0.25 + 0.5 * l.activity + (hl ? 0.25 : 0);
+      l.tube.material.color.set(lost[l.from] ? 0xff2a1a : ECUS[l.from].color);
       l.pulses.forEach((p, i) => {
+        p.visible = !lost[l.from];
         let u = (l.phase + i / l.pulses.length) % 1;
         if (l.dir === 'out') u = 1 - u;
         p.position.copy(l.curve.getPoint(u));

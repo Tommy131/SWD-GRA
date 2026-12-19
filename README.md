@@ -6,23 +6,25 @@ Die Webanwendung hat vier Bereiche:
 
 | Bereich | Inhalt |
 | --- | --- |
-| **Präsentation** | Geführter 3D-Film (≈ 5 min, 14 Kapitel): Aufgabe → Systemarchitektur → drei Ebenen → Zustandsautomat → sechs Szenarien → Abdeckung → offene Fragen → QR-Code zum Review |
-| **Simulator** | Selbst fahren: Lenkradtasten, Kupplung, Bremse, Gas und Gang. Zeigt live Zustand, Freigabe, alle Schnittstellensignale und welche Anforderung gerade wirkt |
-| **Anforderungen** | HL / LL / SYS mit Rückverfolgbarkeit per Klick, Szenario-Abdeckung je Anforderung |
+| **Präsentation** | Geführter 3D-Film (≈ 6 min, 15 Kapitel): Aufgabe → Systemarchitektur → Aufbau der Anforderungen → Zustandsautomat → sieben Szenarien → Abdeckung → Parameter und offene Punkte → QR-Code zum Review |
+| **Simulator** | Selbst fahren: Lenkradtasten, Kupplung, Bremse, Gas und Gang. Signalausfall und interner Fehler lassen sich auslösen. Zeigt live Zustand, `ACTIVATE_ALLOWED`, alle Schnittstellensignale und welche Anforderung gerade wirkt |
+| **Anforderungen** | SLR, HLFR, HLPR, HLIR und HLRR mit Verknüpfungen per Klick, Parameter, Szenario-Abdeckung je Anforderung |
 | **Review** | Rückmeldungen (Vollständigkeit / Überschneidung / Konflikt / Sonstiges) in Echtzeit, Zustimmung, Moderation, Export als Markdown-Protokoll, CSV oder JSON |
 
 **Lokal vs. geteilt:** Die Simulation läuft nur im Browser jeder Person, Eingaben anderer wirken sich nicht auf die eigene Fahrt aus. Nur die Review-Rückmeldungen liegen auf dem Server. Dort werden alle Schreibzugriffe nacheinander abgearbeitet und atomar gespeichert. Deshalb können gleichzeitige Rückmeldungen sich nicht gegenseitig überschreiben.
 
 ## Einzige Quelle der Anforderungen
 
-Alle Texte stammen aus `../GRA_Gruppenentwurf.md`. Nach jeder Änderung am Entwurf:
+Alle Texte stammen aus `docs/Testat2_SW-Design.md`. Der frühere `GRA_Gruppenentwurf.md` (HL / LL / SYS) ist abgelöst. Nach jeder Änderung am Dokument:
 
 ```bash
 npm run build   # erzeugt public/data/requirements.json und kopiert three.js / qrcode nach public/vendor
-npm test        # 14 Prüffälle, je Anforderung benannt
+npm test        # Prüffälle, je Anforderung benannt
 ```
 
-Die GRA-Logik steht in `public/js/gra-logic.js` und ist für Browser und Tests derselbe Code. Wenn sich eine Anforderung inhaltlich ändert, muss die Logik dort angepasst werden. Die Tests zeigen dann, was nicht mehr passt.
+Die GRA-Logik steht in `public/js/gra-logic.js` und ist für Browser und Tests derselbe Code. Wenn sich eine Anforderung inhaltlich ändert, muss die Logik dort angepasst werden. Die Tests zeigen dann, was nicht mehr passt, auch wenn Parameter der Logik vom Appendix A abweichen. Nach einer Parameteränderung muss zusätzlich `PARAMS_CRC` angepasst werden (HLRR-007).
+
+Das Dokument enthält keine Verweise zwischen den Anforderungen. Die Verknüpfungen in der Oberfläche stehen getrennt in `public/data/zuordnung.json` und sind eine Zuordnung dieser Präsentation. Die offenen Punkte für die Diskussion stehen in `public/data/praesentation.json`.
 
 ## Lokal starten
 
@@ -99,18 +101,23 @@ des Modells ausgeblendet. Lenkrad, Kombiinstrument, Pedale und Schalthebel sind 
 
 Diese Annahmen stehen nicht in den Anforderungen und sind nur für die Darstellung nötig:
 
-- Betrag von `a_soll`: proportional zur Abweichung (0,45 1/s), begrenzt auf −4 … +2 m/s². Die Anforderungen legen nur die Richtung fest (GRA-SYS-09). Die Obergrenze ist eine offene Frage.
-- Bei kleinster Abweichung sendet die GRA mindestens ±1/16 m/s², damit die Richtung trotz Quantisierung stimmt.
+- Betrag von `a_soll`: proportional zur Abweichung (0,45 1/s), höchstens +2 m/s², mindestens 1/16 m/s². Ist `v_ist` ≥ `v_soll`, sendet die GRA 0 und das Fahrzeug rollt aus (HLFR-009 fordert nur Beschleunigung).
+- Beim Aktivieren wird `v_soll` auf ganze km/h gerundet. Datentypen (uint16, int8, uint8) sind angenommen, die LLIR fehlen noch.
+- Ein Schritt über 30 oder 200 km/h hinaus endet auf der Grenze.
+- Verlässt `v_ist` in *ACTIVE* den Bereich 30–200 km/h, bleibt die GRA aktiv.
+- In *STANDBY* zeigt der Tacho die letzte Sollgeschwindigkeit weiter an, in *OFF* „– – –“.
+- Taster wirken nur beim Drücken (0 → 1). Bei mehreren gleichzeitig gilt ON/OFF vor Pause/Resume vor `v_soll±`; `v_soll+` und `v_soll−` zusammen heben sich auf.
+- Ein Signalausfall wird im nächsten 10-ms-Zyklus erkannt. Solange er besteht, bleibt die GRA gesperrt.
+- Die Zeiten (HLPR) und die MTBF (HLRR-001) weist die Simulation nicht nach.
 - Fahrzeugmodell, Motor, Gänge und Fahrermodell sind vereinfacht.
-- Die Anzeige stellt `v_soll = 0` als „– – –“ dar. Ob „leer“ und „0 km/h“ unterscheidbar sein müssen, ist eine offene Frage.
 
 ## Aufbau
 
 ```
 server.js                 statischer Server + Review-API (SSE), ohne Abhängigkeiten
-public/js/gra-logic.js    Funktionslogik (HL/LL/SYS) – liefert je Schritt die ausgelösten IDs
+public/js/gra-logic.js    Funktionslogik nach Dokument – liefert je Schritt die ausgelösten IDs
 public/js/sim.js          Fahrzeugmodell, 10-ms-Zyklus, Szenario-Abspieler
-public/js/scenarios.js    sechs Szenarien (Aktionen, Untertitel, Kamera)
+public/js/scenarios.js    sieben Szenarien (Aktionen, Untertitel, Kamera)
 public/js/scene3d.js      three.js-Bühne: Fahrzeug, Cockpit, Straße, Röntgenansicht
 public/js/film.js         Kapitelfolge der Präsentation
 public/js/review.js       Live-Review

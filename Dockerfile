@@ -4,8 +4,7 @@ WORKDIR /src
 COPY package*.json ./
 RUN npm ci --ignore-scripts
 COPY . .
-# Der Gruppenentwurf liegt außerhalb dieses Ordners: requirements.json wird vorab erzeugt und mitkopiert.
-RUN node tools/copy-vendor.mjs
+RUN npm run build
 
 FROM node:22-alpine
 WORKDIR /app
