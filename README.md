@@ -2,16 +2,17 @@
 
 Praktikum Softwaredesign · Geschwindigkeitsregelanlage (GRA) für ein Fahrzeug mit Schaltgetriebe.
 
-Die Webanwendung hat vier Bereiche:
+Die Webanwendung hat fünf Bereiche:
 
 | Bereich | Inhalt |
 | --- | --- |
 | **Präsentation** | Geführter 3D-Film (≈ 6 min, 15 Kapitel): Aufgabe → Systemarchitektur → Aufbau der Anforderungen → Zustandsautomat → sieben Szenarien → Abdeckung → Parameter und offene Punkte → QR-Code zum Review |
+| **Folien** | Foliensatz zum Selbstvortragen: von Hand blättern, Texte, Layout, Bilder und Notizen im Browser bearbeiten, Referentenansicht |
 | **Simulator** | Selbst fahren: Lenkradtasten, Kupplung, Bremse, Gas und Gang. Signalausfall und interner Fehler lassen sich auslösen. Zeigt live Zustand, `ACTIVATE_ALLOWED`, alle Schnittstellensignale und welche Anforderung gerade wirkt |
 | **Anforderungen** | SLR, HLFR, HLPR, HLIR und HLRR mit Verknüpfungen per Klick, Parameter, Szenario-Abdeckung je Anforderung |
 | **Review** | Rückmeldungen (Vollständigkeit / Überschneidung / Konflikt / Sonstiges) in Echtzeit, Zustimmung, Moderation, Export als Markdown-Protokoll, CSV oder JSON |
 
-**Lokal vs. geteilt:** Die Simulation läuft nur im Browser jeder Person, Eingaben anderer wirken sich nicht auf die eigene Fahrt aus. Nur die Review-Rückmeldungen liegen auf dem Server. Dort werden alle Schreibzugriffe nacheinander abgearbeitet und atomar gespeichert. Deshalb können gleichzeitige Rückmeldungen sich nicht gegenseitig überschreiben.
+**Lokal vs. geteilt:** Die Simulation läuft nur im Browser jeder Person, Eingaben anderer wirken sich nicht auf die eigene Fahrt aus. Nur die Review-Rückmeldungen und die bearbeiteten Folien liegen auf dem Server. Dort werden alle Schreibzugriffe nacheinander abgearbeitet und atomar gespeichert. Deshalb können gleichzeitige Rückmeldungen sich nicht gegenseitig überschreiben.
 
 ## Einzige Quelle der Anforderungen
 
@@ -25,6 +26,26 @@ npm test        # Prüffälle, je Anforderung benannt
 Die GRA-Logik steht in `public/js/gra-logic.js` und ist für Browser und Tests derselbe Code. Wenn sich eine Anforderung inhaltlich ändert, muss die Logik dort angepasst werden. Die Tests zeigen dann, was nicht mehr passt, auch wenn Parameter der Logik vom Appendix A abweichen. Nach einer Parameteränderung muss zusätzlich `PARAMS_CRC` angepasst werden (HLRR-007).
 
 Das Dokument enthält keine Verweise zwischen den Anforderungen. Die Verknüpfungen in der Oberfläche stehen getrennt in `public/data/zuordnung.json` und sind eine Zuordnung dieser Präsentation. Die offenen Punkte für die Diskussion stehen in `public/data/praesentation.json`.
+
+## Ton
+
+Präsentation und Simulator erzeugen Fahrgeräusche live im Browser (Web Audio, keine Audiodateien): Motor aus Drehzahl und Last (jeder Zylinder zündet einzeln, mit Auspuff- und Schalldämpfermodell), Anlasser, Roll- und Windgeräusch, Bremse, Gangwechsel, Taster sowie Töne bei Zustandswechsel, wirkungslosem Taster und Störung. Ein/Aus mit `M` oder dem Lautsprecher oben rechts, daneben die Lautstärke. In erklärenden Kapiteln ist der Ton leiser. Browser erlauben Ton erst nach dem ersten Klick oder Tastendruck. Der Motorklang braucht HTTPS oder `localhost` (AudioWorklet), die übrigen Geräusche nicht. Das mit `npm run video` aufgenommene Video hat keinen Ton.
+
+## Folien vortragen und bearbeiten
+
+| Taste | Wirkung |
+| --- | --- |
+| → / ↓ / Bild ab / Leertaste | nächste Folie (auch Presenter-Fernbedienung) |
+| ← / ↑ / Bild auf | vorige Folie |
+| `F` | Vollbild |
+| `N` / `P` | Notizen einblenden / Referentenansicht in eigenem Fenster |
+| `E` | Bearbeiten |
+
+Beim Blättern laufen automatisch ein Übergang (Lichtstreifen, Würfel, Zoom, Schieben, Wenden, Überblenden) und der Aufbau des Inhalts. Beides ist je Folie wählbar oder abschaltbar. Ist im Betriebssystem „Bewegung reduzieren“ aktiv, entfallen die Effekte.
+
+Zum Bearbeiten mit dem `ADMIN_TOKEN` anmelden. Änderungen bleiben als Entwurf im eigenen Browser, bis **Speichern** sie für alle bereitstellt. Hat inzwischen jemand anderes gespeichert, wird nichts überschrieben, sondern nachgefragt. Notizen sind nicht geheim: Wer die Seite öffnen kann, kann sie einblenden.
+
+Gespeichert wird in `data/folien.json` auf dem jeweiligen Server (die vorige Fassung als `.bak`), **nicht** im Git-Repository. Um eine Fassung mit der Gruppe zu teilen: **Exportieren** und die Datei als `public/data/folien.json` einchecken. Eine bereits gespeicherte Fassung hat auf dem Server Vorrang, bis dort **Standardfassung** gewählt wird.
 
 ## Lokal starten
 
@@ -115,6 +136,12 @@ Diese Annahmen stehen nicht in den Anforderungen und sind nur für die Darstellu
 
 ```
 server.js                 statischer Server + Review-API (SSE), ohne Abhängigkeiten
+public/js/folien.js       Folien: Blättern, Bearbeiten, Speichern
+public/js/folie.js        Darstellung einer Folie und Textauszeichnung
+public/js/folien-modell.js  Datenmodell, auch vom Server zur Prüfung benutzt
+public/js/folien-effekte.js  Übergänge und Aufbau der Folien
+public/js/sound.js        Fahrgeräusche und GRA-Töne
+public/js/motor-worklet.js  Motormodell (Audio-Thread)
 public/js/gra-logic.js    Funktionslogik nach Dokument – liefert je Schritt die ausgelösten IDs
 public/js/sim.js          Fahrzeugmodell, 10-ms-Zyklus, Szenario-Abspieler
 public/js/scenarios.js    sieben Szenarien (Aktionen, Untertitel, Kamera)

@@ -7,6 +7,8 @@ import { StateMachineView } from './statemachine.js';
 import { Film } from './film.js';
 import { Review } from './review.js';
 import { RequirementsView } from './reqs.js';
+import { Folien } from './folien.js';
+import { Sound } from './sound.js';
 import { BUTTONS, SIGNAL, SOURCES, MODE } from './gra-logic.js';
 import { $, $$, esc, fmt, ridHtml, store, indexRequirements, initTooltips, Fade } from './ui.js';
 
@@ -16,7 +18,9 @@ const STAGE_VIEWS = new Set(['praesentation', 'simulator']);
 const sim = new Simulation();
 const player = new ScenarioPlayer(sim);
 let stage = null;
+const sound = RECORD ? null : new Sound(); // die Videoaufnahme bleibt ohne Ton
 let film = null;
+let folien = null;
 let view = null;
 let quiet = false;
 let filmStarted = false;
@@ -57,10 +61,11 @@ async function main() {
   bindSim();
   buildFilmControls();
   buildSimulator();
+  if (sound) buildSound();
 
   if (!RECORD) {
     let reqView = null;
-    const review = new Review({ onChange: () => reqView?.updateCounts() });
+    const review = new Review({ onChange: () => reqView?.updateCounts(), onFolien: (rev) => folien?.extern(rev) });
     reqView = new RequirementsView({
       countFor: (id) => review.countFor(id),
       onPlayScenario: (id) => {
@@ -73,6 +78,13 @@ async function main() {
       },
     });
     reqView.updateCounts();
+    folien = new Folien({
+      review,
+      onSzenario: (id) => {
+        location.hash = '#simulator';
+        playScenario(SCENARIOS.find((s) => s.id === id));
+      },
+    });
     $('#video-link').hidden = !store.config.video;
   }
 
@@ -102,6 +114,7 @@ async function main() {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (STAGE_VIEWS.has(view) && !document.hidden) tick(dt);
+      sound.update(!document.hidden && (view === 'simulator' || (view === 'praesentation' && film.playing)), sim, stage.cameraName, quiet && view === 'praesentation');
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -110,11 +123,17 @@ async function main() {
 
 // ---------------------------------------------------------------------------------------
 function route() {
-  const name = (location.hash || '#praesentation').slice(1);
-  view = ['praesentation', 'simulator', 'anforderungen', 'review'].includes(name) ? name : 'praesentation';
+  const [name, nr] = (location.hash || '#praesentation').slice(1).split('/');
+  view = ['praesentation', 'folien', 'simulator', 'anforderungen', 'review'].includes(name) ? name : 'praesentation';
   for (const a of $$('.tabs a')) a.classList.toggle('on', a.dataset.view === view);
   $('#stage-view').hidden = !STAGE_VIEWS.has(view);
   $('#stage-view').className = `stage-view ${view}`;
+  document.body.dataset.view = view;
+  $('#view-folien').hidden = view !== 'folien';
+  if (view === 'folien') {
+    if (film.playing) togglePlay(false);
+    folien?.oeffnen(+nr);
+  }
   $('#view-anforderungen').hidden = view !== 'anforderungen';
   $('#view-review').hidden = view !== 'review';
 
@@ -224,6 +243,7 @@ function bindSim() {
     switch (type) {
       case 'event':
         addTicker(data);
+        if (sim.t > 0 && (!quiet || view === 'simulator')) sound?.ereignis(data, sim.mode);
         if (view === 'simulator') addLog(data);
         if (smView && /Sollgeschwindigkeit ⇒/.test(data.text)) smView.pulseSelf(MODE.ACTIVE);
         break;
@@ -236,6 +256,7 @@ function bindSim() {
         break;
       case 'reset':
         clearTicker();
+        sound?.reset(sim);
         if (view === 'simulator') $('#log').innerHTML = '';
         break;
       case 'notice':
@@ -394,12 +415,14 @@ function buildSimulator() {
   window.addEventListener('keydown', (e) => {
     if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'KeyF') return toggleFullscreen();
+    if (e.code === 'KeyM' && STAGE_VIEWS.has(view)) return $('#btn-ton')?.click();
     if (view === 'praesentation' && filmStarted) {
       if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
       if (e.code === 'ArrowRight') film.next();
       if (e.code === 'ArrowLeft') film.prev();
       return;
     }
+    if (view === 'folien') return $('dialog[open]') ? undefined : folien.taste(e);
     if (view !== 'simulator') return;
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
       takeOver();
@@ -434,6 +457,29 @@ function buildSimulator() {
     $$('.key.down').forEach((x) => x.classList.remove('down'));
   });
   $('#btn-fullscreen').addEventListener('click', toggleFullscreen);
+}
+
+function buildSound() {
+  const knopf = $('#btn-ton');
+  const regler = $('#ton-laut');
+  const zeige = () => {
+    const an = sound.an && sound.laut > 0;
+    knopf.textContent = an ? '🔊' : '🔇';
+    knopf.title = an ? 'Ton aus (M)' : 'Ton an (M)';
+    knopf.setAttribute('aria-pressed', an);
+    regler.value = sound.an ? Math.round(sound.laut * 100) : 0;
+  };
+  knopf.addEventListener('click', () => {
+    const an = sound.an && sound.laut > 0;
+    sound.setze({ an: !an, laut: an ? sound.laut : sound.laut || 0.6 });
+    zeige();
+  });
+  regler.addEventListener('input', () => {
+    sound.setze({ an: true, laut: regler.value / 100 });
+    zeige();
+  });
+  regler.addEventListener('change', () => regler.blur()); // sonst fängt der Regler die Pfeiltasten ab
+  zeige();
 }
 
 function toggleFullscreen() {

@@ -7,6 +7,7 @@
 <meta name="description" content="Praktikum Softwaredesign: Anforderungen einer Geschwindigkeitsregelanlage – 3D-Präsentation, Simulator und Live-Review.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/folien.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 <script type="module" src="js/app.js"></script>
 </head>
@@ -18,12 +19,14 @@
   </a>
   <nav class="tabs" aria-label="Bereiche">
     <a href="#praesentation" data-view="praesentation">Präsentation</a>
+    <a href="#folien" data-view="folien">Folien</a>
     <a href="#simulator" data-view="simulator">Simulator</a>
     <a href="#anforderungen" data-view="anforderungen">Anforderungen</a>
     <a href="#review" data-view="review">Review <span class="badge" id="review-count">0</span></a>
   </nav>
   <div class="top-right">
     <span class="live" id="live" title="Verbindung zum Review-Server">● offline</span>
+    <span class="ton"><button class="icon-btn" id="btn-ton" aria-label="Ton">🔊</button><input type="range" id="ton-laut" min="0" max="100" aria-label="Lautstärke"></span>
     <button class="icon-btn" id="btn-fullscreen" title="Vollbild (F)" aria-label="Vollbild">⛶</button>
   </div>
 </header>
@@ -66,7 +69,7 @@
             <h1>Geschwindigkeitsregelanlage</h1>
             <p>Anforderungen für ein Fahrzeug mit Schaltgetriebe – von der Systemebene bis zur Schnittstelle.</p>
             <button class="btn primary big" id="film-begin">▶ Präsentation starten</button>
-            <p class="hint">Leertaste: Pause · ← / →: Kapitel · F: Vollbild</p>
+            <p class="hint">Leertaste: Pause · ← / →: Kapitel · F: Vollbild · M: Ton</p>
             <p class="hint" id="video-link" hidden><a href="media/gra-praesentation.mp4" download>Video herunterladen (MP4)</a></p>
           </div>
         </div>
@@ -146,6 +149,72 @@
     </aside>
   </section>
 
+  <!-- Folien: von Hand blättern und bearbeiten -->
+  <section class="folien" id="view-folien" hidden>
+    <aside class="f-seite nur-edit">
+      <div class="f-werkzeug">
+        <button class="icon-btn" id="f-neu" title="Neue Folie" aria-label="Neue Folie">＋</button>
+        <button class="icon-btn" id="f-kopie" title="Folie duplizieren" aria-label="Folie duplizieren">⧉</button>
+        <button class="icon-btn" id="f-hoch" title="Nach oben" aria-label="Folie nach oben">↑</button>
+        <button class="icon-btn" id="f-runter" title="Nach unten" aria-label="Folie nach unten">↓</button>
+        <button class="icon-btn" id="f-weg" title="Folie löschen" aria-label="Folie löschen">✕</button>
+      </div>
+      <ol class="f-mini" id="f-mini"></ol>
+    </aside>
+    <div class="f-buehne">
+      <div class="folie-host" id="folie-host"></div>
+      <div class="f-fortschritt" id="f-fortschritt"></div>
+      <div class="f-meldung" id="f-meldung" role="status" hidden></div>
+      <div class="nur-edit"><div class="f-voll" id="f-voll" hidden>Zu viel Inhalt: Ein Teil ist abgeschnitten.</div></div>
+    </div>
+    <form class="f-form nur-edit" id="f-form">
+      <div class="zeile">
+        <label>Layout <select name="layout" id="f-layout"></select></label>
+        <label>Schrift <select name="schrift" id="f-schrift"></select></label>
+      </div>
+      <label>Zeile über dem Titel <input name="kopf" maxlength="200"></label>
+      <label>Titel <input name="titel" maxlength="300"></label>
+      <label>Text <textarea name="text" rows="8" maxlength="6000"></textarea></label>
+      <p class="f-hilfe"><code>- Punkt</code> Liste · <code>1. Punkt</code> Nummern · <code>## Zwischentitel</code> · <code>**fett**</code> · <code>*kursiv*</code> · <code>[Name](https://…)</code> Link. IDs wie HLFR-001 werden hervorgehoben.</p>
+      <div id="f-feld-inhalt"><label>Inhaltsbereich <select name="inhalt" id="f-inhalt"></select></label></div>
+      <div id="f-feld-verhaeltnis"><label>Spalten <select name="verhaeltnis" id="f-verhaeltnis"></select></label></div>
+      <div id="f-feld-text2"><label><span id="f-text2-name">Zweiter Textblock</span> <textarea name="text2" rows="6" maxlength="6000"></textarea></label></div>
+      <div id="f-feld-bild">
+        <button type="button" class="btn" id="f-bild-btn">Bild auswählen</button>
+        <button type="button" class="btn ghost" id="f-bild-weg">Bild entfernen</button>
+        <input type="file" id="f-bild-datei" accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
+      <div class="zeile">
+        <label>Übergang <select name="uebergang" id="f-uebergang"></select></label>
+        <label>Aufbau <select name="aufbau" id="f-aufbau"></select></label>
+      </div>
+      <div class="f-knoepfe">
+        <button type="button" class="btn" id="f-vorschau">Effekt ansehen</button>
+        <button type="button" class="btn ghost" id="f-alle">Für alle Folien übernehmen</button>
+      </div>
+      <label>Notizen für den Vortrag <textarea name="notizen" rows="5" maxlength="10000"></textarea></label>
+      <p class="f-hilfe">Notizen erscheinen nicht auf der Folie, sind für Besucher der Seite aber über „Notizen“ abrufbar.</p>
+    </form>
+    <div class="f-notiz" id="f-notiz" hidden></div>
+    <div class="f-leiste">
+      <button class="icon-btn" id="f-prev" title="Zurück (←)" aria-label="Vorige Folie">◀</button>
+      <span class="f-nr" id="f-nr"></span>
+      <button class="icon-btn" id="f-next" title="Weiter (→)" aria-label="Nächste Folie">▶</button>
+      <button class="btn ghost" id="f-notizen-btn" title="Notizen (N)">Notizen</button>
+      <button class="btn ghost" id="f-referent" title="Referentenansicht (P)">Referentenansicht</button>
+      <span class="luecke"></span>
+      <span class="muted nur-edit" id="f-stand"></span>
+      <button class="btn ghost nur-edit" id="f-undo" disabled>Rückgängig</button>
+      <button class="btn ghost nur-edit" id="f-import">Importieren</button>
+      <input type="file" id="f-import-datei" accept="application/json,.json" hidden>
+      <button class="btn ghost nur-edit" id="f-export">Exportieren</button>
+      <button class="btn ghost nur-edit" id="f-standard" title="Für alle die mitgelieferte Fassung wiederherstellen">Standardfassung</button>
+      <button class="btn nur-edit" id="f-verwerfen" disabled>Verwerfen</button>
+      <button class="btn primary nur-edit" id="f-speichern" disabled>Speichern</button>
+      <button class="btn" id="f-edit" title="Bearbeiten (E)">✎ Bearbeiten</button>
+    </div>
+  </section>
+
   <!-- Anforderungen -->
   <section class="page" id="view-anforderungen" hidden>
     <div class="page-head">
@@ -215,8 +284,8 @@
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <dialog class="dialog" id="admin-dialog">
   <form method="dialog" id="admin-form">
-    <h2>Moderation</h2>
-    <p class="muted">Nur für das Präsentationsteam: Status und Entscheidungen pflegen, Einträge löschen. Das Token wird nur in diesem Tab gespeichert.</p>
+    <h2>Anmeldung Präsentationsteam</h2>
+    <p class="muted">Folien bearbeiten, Status und Entscheidungen pflegen, Einträge löschen. Das Token wird nur in diesem Tab gespeichert.</p>
     <input type="password" id="admin-token" placeholder="ADMIN_TOKEN" autocomplete="off">
     <p class="form-msg" id="admin-msg"></p>
     <div class="row">

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRA – Referentenansicht</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/folien.css">
+<script type="module" src="js/referent.js"></script>
+</head>
+<body class="referent">
+<div class="r-links">
+  <div class="r-jetzt" id="r-jetzt" inert></div>
+  <div class="r-leiste">
+    <button class="btn" id="r-prev">◀ Zurück</button>
+    <b id="r-nr"></b>
+    <button class="btn primary" id="r-next">Weiter ▶</button>
+    <span class="r-zeit"><b id="r-zeit">0:00</b> <button class="btn" id="r-reset">Zeit zurücksetzen</button></span>
+  </div>
+</div>
+<div class="r-rechts">
+  <h2>Nächste Folie</h2>
+  <div class="r-danach" id="r-danach" inert></div>
+  <h2>Notizen</h2>
+  <div class="r-notiz" id="r-notiz">Bitte den Reiter „Folien“ im Hauptfenster geöffnet lassen.</div>
+</div>
+</body>
+</html>

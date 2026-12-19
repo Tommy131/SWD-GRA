@@ -11,9 +11,10 @@ const KAT = {
 const STATUS = ['offen', 'angenommen', 'abgelehnt', 'umgesetzt'];
 
 export class Review {
-  constructor({ onChange } = {}) {
+  constructor({ onChange, onFolien } = {}) {
     this.items = new Map();
     this.onChange = onChange ?? (() => {});
+    this.onFolien = onFolien ?? (() => {});
     this.clientId = localStorage.getItem('gra-client') ?? crypto.randomUUID();
     localStorage.setItem('gra-client', this.clientId);
     this.voted = new Set(JSON.parse(localStorage.getItem('gra-voted') ?? '[]'));
@@ -45,6 +46,7 @@ export class Review {
       this.items.delete(JSON.parse(e.data).id);
       this.render();
     });
+    es.addEventListener('folien', (e) => this.onFolien(JSON.parse(e.data).rev));
     es.onopen = () => {
       live.textContent = '● live';
       live.classList.add('on');
@@ -177,15 +179,24 @@ export class Review {
         this.render();
         return;
       }
-      $('#admin-msg').textContent = '';
-      dlg.showModal();
+      this.login();
     });
     $('#admin-ok').addEventListener('click', async (e) => {
       e.preventDefault();
       const ok = await this.checkAdmin($('#admin-token').value);
-      if (ok) dlg.close();
+      if (ok) {
+        dlg.close();
+        this.nachLogin?.();
+      }
       else $('#admin-msg').textContent = 'Token ungültig oder Moderation auf dem Server nicht aktiviert.';
     });
+  }
+
+  /** Anmeldedialog zeigen; danach() läuft nach erfolgreicher Anmeldung */
+  login(danach) {
+    this.nachLogin = danach;
+    $('#admin-msg').textContent = '';
+    $('#admin-dialog').showModal();
   }
 
   async checkAdmin(token) {

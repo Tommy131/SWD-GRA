@@ -84,6 +84,10 @@ small { font-size: 0.8em; }
   width: 36px; height: 34px; cursor: pointer; font-size: 16px;
 }
 .icon-btn:hover { border-color: var(--accent); }
+.ton { display: none; align-items: center; gap: 6px; }
+body[data-view="praesentation"] .ton, body[data-view="simulator"] .ton { display: flex; }
+.ton input { width: 84px; accent-color: var(--accent); }
+@media (max-width: 1150px) { .ton input { display: none; } }
 
 .btn {
   display: inline-flex; align-items: center; gap: 6px;

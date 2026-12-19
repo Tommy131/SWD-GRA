@@ -1,0 +1,140 @@
+/* Folien: Ansicht, Bearbeitung, Referentenansicht. Die Folie selbst ist immer 1280 × 720 px. */
+.folien { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template: 1fr auto auto / 1fr; background: #06090d; }
+.f-buehne { position: relative; min-height: 0; margin: 16px 16px 0; }
+.folie-host, .mini, .r-jetzt, .r-danach { position: relative; overflow: hidden; }
+.folie-host { position: absolute; inset: 0; perspective: 1800px; }
+.f-lage { position: absolute; inset: 0; backface-visibility: hidden; }
+.f-fortschritt { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #2a7fff, var(--accent)); transform-origin: 0 0; transform: scaleX(0); transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.f-streifen { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
+.f-streifen i { position: absolute; left: 0; border-radius: 4px; background: linear-gradient(90deg, transparent, var(--f), transparent); filter: drop-shadow(0 0 8px var(--f)); }
+/* Langsam ziehendes Licht im Hintergrund, nur auf der großen Folie */
+.f-lage .folie { overflow: hidden; }
+.f-lage .folie > * { position: relative; }
+.f-lage .folie.l-titel > footer { position: absolute; }
+.f-lage .folie::before { content: ''; position: absolute; inset: -30%; background: radial-gradient(38% 34% at 28% 30%, rgba(42, 127, 255, 0.2), transparent), radial-gradient(34% 30% at 74% 72%, rgba(58, 209, 255, 0.13), transparent); animation: f-licht 22s ease-in-out infinite alternate; }
+@keyframes f-licht { to { transform: translate(9%, -7%) rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { .f-lage .folie::before { animation: none; } .f-fortschritt { transition: none; } }
+.f-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.folie {
+  --k: 1; --g: 1;
+  position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0;
+  display: flex; flex-direction: column; padding: 48px 64px 24px;
+  background: linear-gradient(160deg, #111a24, #0a0f15); color: var(--text);
+  font-size: calc(26px * var(--k) * var(--g)); line-height: 1.4;
+}
+.folie.s-s { --g: 0.82; }
+.folie.s-l { --g: 1.22; }
+.folie h2 { margin: 0; font-size: 44px; line-height: 1.15; text-wrap: balance; }
+.f-kopf { margin-bottom: 6px; color: var(--accent); font-size: 20px; font-weight: 700; }
+.folie footer { display: flex; justify-content: space-between; margin-top: 14px; font-size: 15px; color: var(--muted); }
+.f-rumpf { flex: 1; min-height: 0; margin-top: 28px; display: grid; gap: 0 48px; }
+.f-teil { min-width: 0; min-height: 0; overflow: hidden; }
+.l-zwei .f-rumpf, .l-zweiR .f-rumpf { grid-template-columns: 1fr 1fr; }
+.l-zwei.v-3-2 .f-rumpf, .l-zweiR.v-2-3 .f-rumpf { grid-template-columns: 3fr 2fr; }
+.l-zwei.v-2-3 .f-rumpf, .l-zweiR.v-3-2 .f-rumpf { grid-template-columns: 2fr 3fr; }
+.l-gross .f-text + .f-inhalt { margin-top: 16px; }
+.l-gross .f-rumpf:has(.f-text) { grid-template-rows: auto 1fr; }
+.l-titel { justify-content: center; text-align: center; }
+.l-titel h2 { font-size: 68px; }
+.l-titel .f-rumpf { flex: 0 1 auto; color: #b9c6d3; }
+.l-titel footer { position: absolute; left: 64px; right: 64px; bottom: 24px; }
+.folie p { margin: 0 0 0.5em; }
+.folie h3 { margin: 0 0 0.4em; font-size: 1.05em; color: var(--accent); }
+.folie h3:not(:first-child) { margin-top: 0.8em; }
+.folie ul, .folie ol { margin: 0 0 0.5em; padding-left: 1.2em; }
+.folie li { margin: 0.35em 0; }
+.folie li.tief { margin-left: 1.2em; font-size: 0.88em; list-style-type: circle; }
+.folie .rid { font-size: 0.72em; padding: 0 0.5em; vertical-align: 0.08em; cursor: default; }
+.folie code { font-family: var(--mono); font-size: 0.88em; color: var(--accent); }
+.f-inhalt.i-bild, .f-inhalt.i-zustandsautomat { display: grid; place-items: center; }
+.f-bild { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 10px; }
+.i-bild { grid-template-rows: 100%; }
+.f-sm { width: 100%; height: 100%; min-height: 0; }
+.f-sm .sm { display: block; width: 100%; height: 100%; }
+.folie a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; overflow-wrap: anywhere; }
+.i-usecase { display: grid; place-items: center; }
+.uc { display: block; width: 100%; height: 100%; min-height: 0; }
+.uc text { fill: var(--text); font: 600 16px var(--font); text-anchor: middle; }
+.uc .uc-id { fill: var(--accent); font: 12.5px var(--mono); }
+.uc .uc-art { fill: var(--muted); font: italic 14px var(--font); }
+.uc .uc-titel { fill: var(--muted); text-anchor: end; }
+.uc-system { fill: rgba(58, 209, 255, 0.04); stroke: #3b4b5c; stroke-width: 2; }
+.uc-fall ellipse { fill: var(--panel2); stroke: var(--hlfr); stroke-width: 2; }
+.uc-akteur circle, .uc-akteur path { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; }
+.uc-linie { stroke: #566677; stroke-width: 1.6; }
+.uc-bez { stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 7 5; }
+.f-leer { padding: 40px; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); }
+.f-reqs { font-size: 0.82em; display: grid; gap: 0.55em 1.8em; }
+.f-reqs.wenig { font-size: 0.94em; gap: 1em; }
+.f-reqs.zweispaltig { grid-template-columns: 1fr 1fr; }
+.f-reqs .rid { justify-self: start; }
+.f-reqs > div { display: grid; grid-template-columns: 5.2em 1fr; gap: 0.7em; align-items: start; line-height: 1.35; }
+.f-arten { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; padding-top: 24px; }
+.f-arten .lv { padding: 22px 18px; }
+.f-arten .lv .n { font-size: 72px; }
+.f-arten .lv .t { font-size: 22px; }
+.f-arten .lv .d { font-size: 19px; margin-top: 8px; }
+.f-param { width: 100%; border-collapse: collapse; font-size: 0.74em; }
+.f-param td { padding: 0.45em 0.6em 0.45em 0; border-bottom: 1px solid var(--line); }
+.f-param td:last-child { text-align: right; white-space: nowrap; }
+.folie .covgrid { grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.folie .covgrid .rid { font-size: 19px; padding: 8px; transform: none; }
+.f-szen { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.f-szen button { padding: 12px 16px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); cursor: pointer; line-height: 1.3; }
+.f-szen button:hover, .f-szen button:focus-visible { border-color: var(--accent); }
+.f-szen b { display: block; font-size: 0.85em; }
+.f-szen span { font-size: 0.66em; color: #b9c6d3; }
+
+.f-notiz { margin: 12px 16px 0; padding: 12px 16px; max-height: 22vh; overflow-y: auto; white-space: pre-wrap; font-size: 17px; background: var(--panel); border-radius: 10px; }
+.f-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; }
+.f-leiste .luecke { flex: 1; }
+.f-nr { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+.btn:disabled, .icon-btn:disabled { opacity: 0.4; cursor: default; }
+.f-meldung { position: absolute; z-index: 5; left: 50%; top: 12px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: max-content; max-width: 94%; padding: 10px 14px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); }
+.f-meldung.ok { border-color: var(--active); }
+.f-meldung.err { border-color: var(--err); }
+.f-voll { position: absolute; z-index: 4; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 8px; background: var(--err); color: #1b0503; font-weight: 600; font-size: 14px; }
+.folien:not(.edit) .nur-edit { display: none !important; }
+
+/* Bearbeiten: Miniaturen links, Folie in der Mitte, Formular rechts */
+.folien.edit { grid-template: 1fr auto auto / 210px 1fr 370px; }
+.folien.edit .f-buehne, .folien.edit .f-notiz { grid-column: 2; }
+.folien.edit .f-leiste { grid-column: 1 / -1; grid-row: 3; border-top: 1px solid var(--line); background: var(--bg2); }
+.f-seite { grid-column: 1; grid-row: 1 / 3; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--bg2); }
+.f-werkzeug { display: flex; gap: 4px; padding: 10px; }
+.f-werkzeug .icon-btn { flex: 1; width: auto; }
+.f-mini { flex: 1; overflow-y: auto; margin: 0; padding: 0 10px 10px; list-style: none; }
+.f-mini > li { display: flex; gap: 6px; margin-bottom: 8px; cursor: pointer; font-size: 12px; color: var(--muted); }
+.f-mini > li > span { width: 18px; text-align: right; }
+.mini { flex: 1; aspect-ratio: 16 / 9; border-radius: 5px; outline: 1px solid var(--line); pointer-events: none; }
+.f-mini > li.on .mini { outline: 2px solid var(--accent); }
+.f-form { grid-column: 3; grid-row: 1 / 3; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px; border-left: 1px solid var(--line); background: var(--bg2); }
+.f-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+.f-form input, .f-form select, .f-form textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-weight: 400; }
+.f-form textarea { resize: vertical; line-height: 1.4; }
+.f-form .zeile { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.f-hilfe { margin: 0; font-size: 13px; color: var(--muted); }
+.f-hilfe code { color: var(--text); }
+
+/* Vollbild: nur die Folie */
+html:fullscreen body[data-view="folien"] .top, html:fullscreen .folien:not(.edit) .f-leiste { display: none; }
+html:fullscreen .folien:not(.edit) .f-buehne { margin: 0; }
+
+@media (max-width: 1000px) {
+  .folien.edit { grid-template: 45vh auto auto auto auto / 1fr; overflow-y: auto; }
+  .folien.edit .f-buehne, .folien.edit .f-notiz, .f-seite, .f-form, .folien.edit .f-leiste { grid-column: 1; grid-row: auto; }
+  .f-mini { display: flex; gap: 8px; overflow-x: auto; }
+  .f-mini > li { flex: 0 0 150px; }
+  .f-form { overflow: visible; border-left: 0; }
+}
+
+/* Referentenansicht */
+.referent { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; padding: 18px; }
+.r-links, .r-rechts { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.r-jetzt, .r-danach { aspect-ratio: 16 / 9; border-radius: 8px; outline: 1px solid var(--line); }
+.r-danach { display: grid; place-items: center; width: 70%; color: var(--muted); }
+.r-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 18px; }
+.r-zeit { margin-left: auto; display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.r-zeit > b { font-size: 26px; }
+.r-rechts h2 { margin: 0; font-size: 16px; color: var(--muted); }
+.r-notiz { flex: 1; overflow-y: auto; white-space: pre-wrap; font-size: 22px; line-height: 1.45; }

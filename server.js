@@ -2,15 +2,17 @@
 //
 //   PORT=8080 ADMIN_TOKEN=geheim PUBLIC_URL=https://gra.example.org node server.js
 //
-// Die Simulation läuft ausschließlich im Browser. Der Server speichert nur Review-Rückmeldungen.
+// Die Simulation läuft ausschließlich im Browser. Der Server speichert nur Review-Rückmeldungen
+// und die im Browser bearbeiteten Folien.
 // Alle Schreibzugriffe laufen nacheinander durch eine Warteschlange – gleichzeitige
 // Rückmeldungen vieler Teilnehmender können sich daher nicht gegenseitig überschreiben.
 import { createServer } from 'node:http';
-import { readFile, writeFile, rename, mkdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, rename, mkdir, stat, copyFile, rm } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { join, extname, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pruefeFolien, MAX_BYTES } from './public/js/folien-modell.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(ROOT, 'public');
@@ -18,6 +20,7 @@ const PORT = +(process.env.PORT ?? 8080);
 const HOST = process.env.HOST ?? '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR ?? join(ROOT, 'data');
 const DATA_FILE = join(DATA_DIR, 'feedback.json');
+const FOLIEN_FILE = join(DATA_DIR, 'folien.json');
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? '';
 const PUBLIC_URL = process.env.PUBLIC_URL ?? '';
 
@@ -79,6 +82,37 @@ function mutate(fn) {
   });
   queue = run.catch(() => {});
   return run;
+}
+
+/** Änderung an den Folien: läuft durch dieselbe Warteschlange. Die vorige Fassung bleibt als .bak liegen. */
+function mutateFolien(rev, folien) {
+  const run = queue.then(async () => {
+    const alt = await ladeFolien();
+    if (alt.rev !== rev) throw Object.assign(httpError(409, 'Die Folien wurden inzwischen von jemand anderem gespeichert.'), { rev: alt.rev });
+    if (alt.rev > 0) await copyFile(FOLIEN_FILE, `${FOLIEN_FILE}.bak`);
+    if (!folien) {
+      await rm(FOLIEN_FILE, { force: true });
+      return { rev: 0 };
+    }
+    // Zeitstempel statt Zähler: bleibt auch nach einem Zurücksetzen eindeutig
+    const neu = { rev: Math.max(Date.now(), alt.rev + 1), gespeichertAm: new Date().toISOString(), folien };
+    const tmp = `${FOLIEN_FILE}.${process.pid}.tmp`;
+    await writeFile(tmp, JSON.stringify(neu, null, 2));
+    await rename(tmp, FOLIEN_FILE);
+    return neu;
+  });
+  queue = run.catch(() => {});
+  return run;
+}
+
+/** Gespeicherte Folien, sonst die mitgelieferte Fassung (rev 0) */
+async function ladeFolien() {
+  try {
+    return JSON.parse(await readFile(FOLIEN_FILE, 'utf8'));
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    return { rev: 0, ...JSON.parse(await readFile(join(PUBLIC, 'data/folien.json'), 'utf8')) };
+  }
 }
 
 const requirements = () => JSON.parse(readFileSync(join(PUBLIC, 'data/requirements.json'), 'utf8'));
@@ -241,6 +275,25 @@ async function api(req, res, url) {
       'Content-Type': 'text/markdown; charset=utf-8',
       'Content-Disposition': `attachment; filename="GRA-Review-Protokoll-${stamp}.md"`,
     });
+  }
+
+  // /api/folien – lesen dürfen alle, speichern und zurücksetzen nur das Präsentationsteam
+  if (parts[1] === 'folien' && parts.length === 2) {
+    if (method === 'GET') return send(res, 200, await ladeFolien());
+    if (method !== 'PUT' && method !== 'DELETE') throw httpError(405, 'Methode nicht erlaubt');
+    if (!isAdmin(req)) throw httpError(401, 'Nur für das Präsentationsteam');
+    const b = await readJson(req, MAX_BYTES);
+    let folien = null;
+    if (method === 'PUT') {
+      try {
+        folien = pruefeFolien(b.folien);
+      } catch (e) {
+        throw httpError(400, e.message);
+      }
+    }
+    const neu = await mutateFolien(b.rev, folien);
+    broadcast('folien', { rev: neu.rev });
+    return send(res, 200, { rev: neu.rev });
   }
 
   if (parts[1] !== 'feedback') throw httpError(404, 'Nicht gefunden');

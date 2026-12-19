@@ -1,6 +1,7 @@
 // Zustandsautomat OFF / STANDBY / ACTIVE als SVG – hebt den aktuellen Zustand
 // und den zuletzt genommenen Übergang hervor.
 
+let nr = 0;
 const NS = 'http://www.w3.org/2000/svg';
 
 const NODES = {
@@ -23,17 +24,18 @@ const EDGES = [
 export class StateMachineView {
   constructor(host, { onIdClick } = {}) {
     this.svg = document.createElementNS(NS, 'svg');
+    const pfeil = `sm-arrow-${++nr}`; // je Instanz eindeutig, sonst fehlen Pfeile, wenn die erste ausgeblendet ist
     this.svg.setAttribute('viewBox', '0 -24 800 330');
     this.svg.setAttribute('class', 'sm');
     this.svg.setAttribute('role', 'img');
     this.svg.setAttribute('aria-label', 'Zustandsautomat der GRA');
     this.svg.innerHTML = `<defs>
-      <marker id="sm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <marker id="${pfeil}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
         <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>`;
     this.edges = {};
     for (const e of EDGES) {
       const g = el('g', { class: 'sm-edge', 'data-key': e.key });
-      g.append(el('path', { d: e.d, 'marker-end': 'url(#sm-arrow)' }));
+      g.append(el('path', { d: e.d, 'marker-end': `url(#${pfeil})` }));
       const t = el('text', { x: e.lx, y: e.ly, 'text-anchor': 'middle' });
       t.textContent = e.label;
       g.append(t);
