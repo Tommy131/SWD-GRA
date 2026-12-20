@@ -13,8 +13,8 @@
 | ID | Anforderung | Anmerkungen |
 | --- | --- | --- |
 | HLFR-001 | Die Funktionssteuerung muss bei Betätigung des `ON/OFF-Tasters` die GRA von *OFF* nach *STANDBY* und aus *STANDBY* oder *ACTIVE* nach *OFF* schalten. | 
-| HLFR-002 | Die Funktionssteuerung muss bei Betätigung des `Sollgeschwindigkeit+`-Tasters oder des `Sollgeschwindigkeit−`-Tasters in *STANDBY* die Regelung starten (*ACTIVE*) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung `ACTIVATE_ALLOWED` erfüllt ist. | 
-| HLFR-003 | Die Funktionssteuerung muss bei Betätigung des `Pause/Resume`-Tasters in *STANDBY* die Regelung starten (*ACTIVE*) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung `ACTIVATE_ALLOWED` erfüllt ist.| 
+| HLFR-002 | Die Funktionssteuerung muss bei Betätigung des `Sollgeschwindigkeit+`-Tasters oder des `Sollgeschwindigkeit−`-Tasters in *STANDBY* die Regelung starten (*ACTIVE* an Motorsteuerung senden) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung `ACTIVATE_ALLOWED` erfüllt ist. | 
+| HLFR-003 | Die Funktionssteuerung muss bei Betätigung des `Pause/Resume`-Tasters in *STANDBY* die Regelung starten (*ACTIVE* an Motorsteuerung senden) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung `ACTIVATE_ALLOWED` erfüllt ist.| 
 | HLFR-004 | Die Funktionssteuerung muss bei Betätigung des `Pause/Resume`-Tasters in *ACTIVE* die Regelung pausieren und in *STANDBY* übergehen. | 
 | HLFR-005 | Die Funktionssteuerung muss bei Betätigung des `Bremspedals` in *ACTIVE* die Regelung pausieren und in *STANDBY* übergehen. | 
 | HLFR-006 | Die Funktionssteuerung muss beim `Auskuppeln` (Trennen von Getriebe und Motor) in *ACTIVE* die Regelung pausieren und in *STANDBY* übergehen. |
@@ -33,14 +33,12 @@
 
 ## Schnittstellen-Anforderungen
 
-Typen, Skalierung und Wertebereiche stehen in den LLIR
-
 | ID | Anforderung | Anmerkungen |
 | --- | --- | --- |
-| HLIR-001 | Die Funktionssteuerung muss das Signal *DT_Switch_Function* vom Drucktaster `ON/OFF` am Lenkrad empfangen. | 
-| HLIR-002 | Die Funktionssteuerung muss das Signal *DT_v_soll_plus* vom Drucktaster `v_soll+` am Lenkrad empfangen. | 
-| HLIR-003 | Die Funktionssteuerung muss das Signal *DT_v_soll_neg* vom Drucktaster `v_soll-` am Lenkrad empfangen. | 
-| HLIR-004 | Die Funktionssteuerung muss das Signal *DT_Resume* vom Drucktaster `Pause/Resume` am Lenkrad empfangen. | 
+| HLIR-001 | Die Funktionssteuerung muss das Signal *DT_Switch_Function* vom Lenkrad-Drucktaster `ON/OFF` empfangen. | 
+| HLIR-002 | Die Funktionssteuerung muss das Signal *DT_v_soll_plus* vom Lenkrad-Drucktaster `v_soll+` empfangen. | 
+| HLIR-003 | Die Funktionssteuerung muss das Signal *DT_v_soll_neg* vom Lenkrad-Drucktaster `v_soll-` empfangen. | 
+| HLIR-004 | Die Funktionssteuerung muss das Signal *DT_Resume* vom Lenkrad-Drucktaster `Pause/Resume` empfangen. | 
 | HLIR-005 | Die Funktionssteuerung muss das Signal *Bremspedal* vom Bremsen-Steuergerät empfangen. | 
 | HLIR-006 | Die Funktionssteuerung muss das Signal *v_ist* vom Bremsen-Steuergerät empfangen. | 
 | HLIR-007 | Die Funktionssteuerung muss das Signal *Kupplungspedal* vom Getriebe-Steuergerät empfangen. | 
