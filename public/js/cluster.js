@@ -99,11 +99,11 @@ export function createCluster(canvas = document.createElement('canvas')) {
   }
 
   /**
-   * @param s { kmh, rpm, gear, statusOn, statusActive, vSollDisplay, clutch, brake }
+   * @param s { kmh, rpm, gear, zustand, statusOn, statusActive, vSollDisplay, clutch, brake }
    * @returns true, wenn neu gezeichnet wurde
    */
   function draw(s) {
-    const key = [Math.round(s.kmh * 4), Math.round(s.rpm / 50), s.gear, s.statusOn, s.statusActive, s.vSollDisplay, s.clutch, s.brake].join('|');
+    const key = [Math.round(s.kmh * 4), Math.round(s.rpm / 50), s.gear, s.zustand, s.statusOn, s.statusActive, s.vSollDisplay, s.clutch, s.brake].join('|');
     if (key === last) return false;
     last = key;
 
@@ -134,7 +134,7 @@ export function createCluster(canvas = document.createElement('canvas')) {
     ctx.font = '500 18px "Segoe UI", system-ui, sans-serif';
     ctx.fillText('× 1000 /min', 814, 344);
 
-    // GRA-Feld in der Mitte – zeigt nur, was die Schnittstelle liefert (HLIR-010 … 012)
+    // GRA-Feld in der Mitte
     const on = s.statusOn === 1;
     const aktiv = s.statusActive === 1;
     const color = aktiv ? '#35d07f' : on ? '#e6edf3' : '#2a333d';
@@ -147,7 +147,7 @@ export function createCluster(canvas = document.createElement('canvas')) {
     icon(497, 120, color);
     ctx.fillStyle = color;
     ctx.font = '700 22px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(aktiv ? 'GRA ACTIVE' : on ? 'GRA STANDBY' : 'GRA OFF', 512, 186);
+    ctx.fillText(`GRA ${s.zustand}`, 512, 186);
     ctx.font = '700 68px "Segoe UI", system-ui, sans-serif';
     ctx.fillStyle = on ? (aktiv ? '#35d07f' : '#e6edf3') : '#2a333d';
     ctx.fillText(s.vSollDisplay > 0 ? String(s.vSollDisplay) : '– – –', 512, 262);

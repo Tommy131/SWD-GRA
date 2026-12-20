@@ -1,28 +1,18 @@
 // Präsentation / Film: Kapitelfolge aus Titelkarten, erklärenden Einblendungen und
 // den Szenarien. Alles hängt nur an der übergebenen Zeit – dadurch lässt sich der Film
 // Bild für Bild aufnehmen (tools/record-video.mjs).
-import { SCENARIOS } from './scenarios.js';
+import { SCENARIOS, FILM, MODE, SM_NODES } from './variante.js';
 import { StateMachineView } from './statemachine.js';
 import { $, esc, ridHtml, store, Fade, TYPES } from './ui.js';
 import qrcode from '../vendor/qrcode/qrcode.mjs';
 
 const ECU_STEPS = [
   ['fsg', 'Funktions-Steuergerät', 'Es berechnet die GRA-Funktion: Es empfängt Daten von Lenkrad, Bremse und Getriebe und sendet Ergebnisse an Motor und Anzeige.'],
-  ['lenkrad', 'Lenkrad', 'Vier Drucktaster: ON/OFF, v_soll+, v_soll− und Pause/Resume.'],
-  ['bremse', 'Bremse', 'Liefert den Zustand des Bremspedals und die aktuelle Geschwindigkeit v_ist.'],
+  ['lenkrad', 'Lenkrad', FILM.steuergeraete.lenkrad],
+  ['bremse', 'Bremse', FILM.steuergeraete.bremse],
   ['getriebe', 'Getriebe', 'Liefert den Zustand des Kupplungspedals – entscheidend für ein Fahrzeug mit Schaltgetriebe.'],
-  ['motor', 'Motor', 'Empfängt die Beschleunigungsanforderung a_soll und das Signal „Funktion aktiv“.'],
-  ['anzeige', 'Anzeige', 'Empfängt den Funktionsstatus (ON/OFF und ACTIVE/STANDBY) und die Sollgeschwindigkeit v_soll für das Tachoinstrument.'],
-];
-
-const SM_STEPS = [
-  ['init', 'Start', 'Nach dem Fahrzeugstart ist die GRA deaktiviert (OFF).'],
-  ['OFF>STANDBY', 'Einschalten', 'ON/OFF schaltet von OFF nach STANDBY. In OFF bleiben alle anderen Taster wirkungslos.'],
-  ['STANDBY>ACTIVE', 'Aktivieren', 'v_soll+, v_soll− oder Pause/Resume starten die Regelung mit der aktuellen Geschwindigkeit, wenn ACTIVATE_ALLOWED erfüllt ist.'],
-  ['ACTIVE>ACTIVE', 'Regeln und anpassen', 'In ACTIVE fordert die GRA Beschleunigung an, solange v_ist unter v_soll liegt. v_soll+ und v_soll− ändern das Ziel um je 5 km/h.'],
-  ['ACTIVE>STANDBY', 'Pausieren', 'Pause/Resume, Bremse oder Auskuppeln führen zurück nach STANDBY.'],
-  ['STANDBY>OFF', 'Ausschalten', 'ON/OFF schaltet aus STANDBY nach OFF …'],
-  ['ACTIVE>OFF', 'Direkt nach OFF', '… und ebenso direkt aus ACTIVE. Auch ein Signalausfall oder ein interner Fehler deaktiviert die GRA.'],
+  ['motor', 'Motor', FILM.steuergeraete.motor],
+  ['anzeige', 'Anzeige', FILM.steuergeraete.anzeige],
 ];
 
 export class Film {
@@ -50,6 +40,7 @@ export class Film {
 
   buildChapters() {
     const req = store.req;
+    const arten = Object.keys(TYPES);
     const count = (type) => req.requirements.filter((r) => r.type === type).length;
     const ch = [];
 
@@ -107,40 +98,40 @@ export class Film {
         this.ambient('aussen');
         this.caption(null);
         const box = (id) => `${ridHtml(id)}<br>${esc(store.byId.get(id).text)}`;
-        this.showPanel(`<h2>${req.requirements.length} Anforderungen: System-Level und High-Level</h2>
-          <div class="lv5">${Object.entries(TYPES).map(([type, [name, desc]]) =>
+        this.showPanel(`<h2>${req.requirements.length} Anforderungen: ${FILM.aufbau}</h2>
+          <div class="lv-reihe">${Object.entries(TYPES).map(([type, [name, desc]]) =>
             `<div class="lv ${type} reveal"><div class="n">${count(type)}</div><div class="t">${name}</div><div class="d">${type} · ${desc}</div></div>`).join('')}</div>
           <div class="chain">
-            <div class="box reveal">${box('SLR-003')}</div><div class="arrow reveal">→</div>
-            <div class="box reveal">${box('HLFR-006')}</div><div class="arrow reveal">→</div>
-            <div class="box reveal">${box('HLIR-007')}</div>
+            ${FILM.kette.map((id) => `<div class="box reveal">${box(id)}</div>`).join('<div class="arrow reveal">→</div>')}
           </div>
-          <p class="muted chain-note">Beispiel Kupplung: vom Schaltgetriebe bis zum Signal. Die Verknüpfung ist eine Zuordnung dieser Präsentation.</p>`);
+          <p class="muted chain-note">${FILM.ketteText}</p>`);
       },
-      beats: [[0.6, () => this.reveal(0)], [1.6, () => this.reveal(1)], [2.6, () => this.reveal(2)], [3.6, () => this.reveal(3)], [4.6, () => this.reveal(4)],
-        [7, () => this.reveal(5)],
-        [9, () => { this.reveal(6); this.reveal(7); }], [11.5, () => { this.reveal(8); this.reveal(9); }],
-        [18.6, () => this.panel.hide()]],
+      beats: [
+        ...arten.map((_, i) => [0.6 + i, () => this.reveal(i)]),
+        // Kette: Kasten, dann jeweils Pfeil und Kasten
+        ...FILM.kette.map((_, i) => [7 + i * 2.3, () => { if (i) this.reveal(arten.length + 2 * i - 1); this.reveal(arten.length + 2 * i); }]),
+        [18.6, () => this.panel.hide()],
+      ],
       dur: 20,
     });
 
     ch.push({
       title: 'Zustandsautomat',
-      est: 3 + SM_STEPS.length * 4 + 1.5,
+      est: 3 + FILM.schritte.length * 4 + 1.5,
       enter: () => {
         this.ambient('fahrer');
-        this.showPanel('<h2>Drei Zustände: OFF · STANDBY · ACTIVE</h2><div id="film-sm"></div>');
+        this.showPanel(`<h2>Drei Zustände: ${Object.keys(SM_NODES).join(' · ')}</h2><div id="film-sm"></div>`);
         this.sm = new StateMachineView($('#film-sm'));
-        this.sm.set('OFF');
-        this.caption('Zustandsautomat', 'Die funktionalen Anforderungen beschreiben die Übergänge zwischen drei Zuständen.');
+        this.sm.set(Object.values(MODE)[0]);
+        this.caption('Zustandsautomat', FILM.zustaende);
       },
-      beats: SM_STEPS.map(([k, t, x], i) => [2.5 + i * 4, () => {
+      beats: FILM.schritte.map(([k, t, x], i) => [2.5 + i * 4, () => {
         this.sm.focus(k);
         const to = k.split('>')[1];
         if (to) this.sm.set(to);
         this.caption(t, x);
-      }]).concat([[2.5 + SM_STEPS.length * 4, () => { this.panel.hide(); this.caption(null); }]]),
-      dur: 3 + SM_STEPS.length * 4 + 1.5,
+      }]).concat([[2.5 + FILM.schritte.length * 4, () => { this.panel.hide(); this.caption(null); }]]),
+      dur: 3 + FILM.schritte.length * 4 + 1.5,
     });
 
     SCENARIOS.forEach((sc, i) => {
@@ -177,7 +168,7 @@ export class Film {
         // ob live Kapitel übersprungen wurden.
         for (const set of store.scenarioIds.values()) set.forEach((id) => this.coverage.add(id));
         const n = ids.filter((id) => this.coverage.has(id)).length;
-        this.caption('Abdeckung', `${n} von ${ids.length} Anforderungen werden in den ${SCENARIOS.length} Szenarien ausgelöst. Die Zeiten (HLPR) und die MTBF (HLRR-001) lassen sich so nicht nachweisen, dafür braucht es Messung und Analyse.`);
+        this.caption('Abdeckung', `${n} von ${ids.length} Anforderungen werden in den ${SCENARIOS.length} Szenarien ausgelöst. ${FILM.abdeckung}`);
       },
       beats: Array.from({ length: req.requirements.length }, (_, i) => [1 + i * 0.18, () => {
         const id = this.covIds?.[i];
@@ -187,17 +178,20 @@ export class Film {
     });
 
     const punkte = store.config.offenePunkte ?? [];
-    const diskDur = 5 + punkte.length * 2.4;
+    const fest = store.req.notes[FILM.festlegungen] ?? [];
+    const param = req.parameters.filter((p) => p.key !== 'ACTIVATE_ALLOWED');
+    const liste = (xs) => `<ul>${xs.map((p) => `<li class="reveal">${esc(p)}</li>`).join('')}</ul>`;
+    const diskDur = 5 + (punkte.length + fest.length) * 2.4;
     ch.push({
-      title: 'Parameter und offene Punkte',
+      title: FILM.diskussion,
       est: diskDur,
       enter: () => {
         this.ambient('aussen');
         this.showPanel(`<h2>Zur Diskussion</h2>
-          <div class="param-row">${req.parameters.filter((p) => p.key !== 'ACTIVATE_ALLOWED').map((p) => `<span><code>${esc(p.key)}</code> ${esc(p.value)}</span>`).join('')}</div>
-          <div class="questions"><h3>Beim Umsetzen aufgefallen</h3><ul>${punkte.map((p) => `<li class="reveal">${esc(p)}</li>`).join('')}</ul></div>`);
+          ${param.length ? `<div class="param-row">${param.map((p) => `<span><code>${esc(p.key)}</code> ${esc(p.value)}</span>`).join('')}</div>` : ''}
+          <div class="questions">${fest.length ? `<h3>Festlegungen</h3>${liste(fest)}` : ''}<h3>${FILM.punkte}</h3>${liste(punkte)}</div>`);
       },
-      beats: punkte.map((_, i) => [0.8 + i * 2.2, () => this.reveal(i)]).concat([[diskDur - 1, () => this.panel.hide()]]),
+      beats: [...fest, ...punkte].map((_, i) => [0.8 + i * 2.2, () => this.reveal(i)]).concat([[diskDur - 1, () => this.panel.hide()]]),
       dur: diskDur,
     });
 

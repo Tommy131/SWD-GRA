@@ -69,7 +69,7 @@
 .f-reqs.zweispaltig { grid-template-columns: 1fr 1fr; }
 .f-reqs .rid { justify-self: start; }
 .f-reqs > div { display: grid; grid-template-columns: 5.2em 1fr; gap: 0.7em; align-items: start; line-height: 1.35; }
-.f-arten { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; padding-top: 24px; }
+.f-arten { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 16px; padding-top: 24px; }
 .f-arten .lv { padding: 22px 18px; }
 .f-arten .lv .n { font-size: 72px; }
 .f-arten .lv .t { font-size: 22px; }

@@ -1,8 +1,8 @@
 // Simulation: Funktionssteuergerät (gra-logic) + einfaches Fahrzeugmodell mit Schaltgetriebe.
 // Läuft vollständig lokal im Browser – jede Besucherin, jeder Besucher hat eine eigene Instanz.
-import { createGra, step, kmhToRaw, CYCLE_MS } from './gra-logic.js';
+import * as AKTUELL from './variante.js';
 
-const ECU_DT = CYCLE_MS / 1000; // Zykluszeit des Funktionssteuergeräts
+const ECU_DT = AKTUELL.CYCLE_MS / 1000; // Zykluszeit des Funktionssteuergeräts
 const RPM_PER_KMH = [0, 115, 66, 46, 36, 29, 24]; // Gang 0 = Leerlauf
 const GEAR_FORCE = [0, 1.0, 0.8, 0.62, 0.5, 0.42, 0.36];
 const A_ENGINE = 4.2; // m/s² im 1. Gang bei voller Last
@@ -10,7 +10,9 @@ const A_BRAKE = 2.8; // Betriebsbremsung, komfortabel
 const drag = (v) => 0.15 + 0.00045 * v * v; // Roll- und Luftwiderstand, m/s²
 
 export class Simulation {
-  constructor() {
+  /** @param variante  Anforderungsvariante mit createGra, step … (siehe public/varianten) */
+  constructor(variante = AKTUELL) {
+    this.variante = variante;
     this.listeners = new Set();
     this.reset();
   }
@@ -23,7 +25,7 @@ export class Simulation {
   reset({ kmh = 0, gear = 0 } = {}) {
     this.t = 0;
     this.acc = 0;
-    this.gra = createGra();
+    this.gra = this.variante.createGra();
     this.input = { switchFn: 0, plus: 0, minus: 0, resume: 0, brake: 0, clutch: 0, gas: 0, lostLenkrad: 0, lostBremse: 0, lostGetriebe: 0, fault: 0 };
     this.veh = { v: kmh / 3.6, gear, gasPos: 0, brakePos: 0, clutchPos: 0, aEngine: 0, a: 0, dist: 0, rpm: 800 };
     this.timers = [];
@@ -46,6 +48,10 @@ export class Simulation {
   }
   get mode() {
     return this.gra.mode;
+  }
+  /** off | standby | active – unabhängig davon, wie die Variante ihre Zustände nennt */
+  get rolle() {
+    return this.variante.ROLLE[this.gra.mode];
   }
 
   /** Taste kurz drücken (0 → 1 → 0) */
@@ -130,8 +136,8 @@ export class Simulation {
   }
 
   ecu() {
-    const inp = { ...this.input, vIstRaw: kmhToRaw(this.kmh) };
-    const r = step(this.gra, inp);
+    const inp = { ...this.input, vIstRaw: this.variante.kmhToRaw(this.kmh) };
+    const r = this.variante.step(this.gra, inp);
     this.lastResult = r;
     for (const ev of r.events) {
       const entry = { t: this.t, ...ev };
@@ -167,7 +173,8 @@ export class Simulation {
       if (out.funktionAktiv) {
         // Der Motor setzt a_soll um. Ohne Anforderung (a_soll = 0) rollt das Fahrzeug aus.
         // Übertreten mit dem Gaspedal bleibt möglich.
-        const gra = out.aSollRaw > 0 ? out.aSoll : -drag(veh.v);
+        // Bei negativer Anforderung hilft die Motorbremse, soweit die Variante das vorsieht.
+        const gra = this.variante.SCHUB ? Math.max(out.aSoll, -drag(veh.v) - this.variante.SCHUB) : out.aSollRaw > 0 ? out.aSoll : -drag(veh.v);
         aCmd = veh.gasPos > 0.05 ? Math.max(fahrer, gra) : gra;
       } else {
         aCmd = fahrer;
@@ -279,8 +286,8 @@ export class ScenarioPlayer {
 }
 
 /** Szenario ohne Darstellung durchrechnen – liefert die abgedeckten Anforderungs-IDs und die Dauer. */
-export function dryRun(scenario) {
-  const sim = new Simulation();
+export function dryRun(scenario, variante = AKTUELL) {
+  const sim = new Simulation(variante);
   const player = new ScenarioPlayer(sim);
   player.load(scenario);
   let guard = 0;

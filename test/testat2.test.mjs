@@ -2,11 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createGra, step, MODE, PARAMS, PARAMS_CRC, paramCrc, CYCLE_MS, kmhToRaw } from '../public/js/gra-logic.js';
+import { createGra, step, MODE, PARAMS, PARAMS_CRC, paramCrc, CYCLE_MS, kmhToRaw } from '../public/varianten/testat2/gra-logic.js';
 import { dryRun } from '../public/js/sim.js';
-import { SCENARIOS } from '../public/js/scenarios.js';
+import * as VARIANTE from '../public/varianten/testat2/index.js';
 
-const doc = JSON.parse(readFileSync(new URL('../public/data/requirements.json', import.meta.url), 'utf8'));
+const doc = JSON.parse(readFileSync(new URL('../public/varianten/testat2/requirements.json', import.meta.url), 'utf8'));
 
 /** Kleiner Treiber: hält Eingänge, drückt Tasten als 0→1→0 */
 function rig(kmh = 90, opts) {
@@ -212,8 +212,8 @@ test('HLRR-007: veränderter Parametersatz wird erkannt und sperrt die GRA', () 
 test('Szenarien: laufen durch und lösen nur Anforderungen des Dokuments aus', () => {
   const known = new Set(doc.requirements.map((r) => r.id));
   const all = new Set();
-  for (const sc of SCENARIOS) {
-    const r = dryRun(sc);
+  for (const sc of VARIANTE.SCENARIOS) {
+    const r = dryRun(sc, VARIANTE);
     assert.ok(r.duration < 60, `${sc.id} endet nicht`);
     for (const id of r.ids) {
       assert.ok(known.has(id), `${sc.id}: unbekannte ID ${id}`);

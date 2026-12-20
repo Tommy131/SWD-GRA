@@ -1,4 +1,5 @@
 // Datenmodell der Folien. Ohne DOM – wird im Browser und in server.js (Prüfung beim Speichern) benutzt.
+import { TYPES } from './variante.js';
 
 export const LAYOUTS = {
   titel: 'Titelfolie',
@@ -16,11 +17,7 @@ export const INHALTE = {
   usecase: 'Use-Case-Diagramm',
   arten: 'Übersicht der Anforderungsarten',
   ids: 'Ausgewählte Anforderungen (per ID)',
-  'req-SLR': 'Anforderungen: System-Level (SLR)',
-  'req-HLFR': 'Anforderungen: Funktional (HLFR)',
-  'req-HLPR': 'Anforderungen: Leistung (HLPR)',
-  'req-HLIR': 'Anforderungen: Schnittstellen (HLIR)',
-  'req-HLRR': 'Anforderungen: Zuverlässigkeit (HLRR)',
+  ...Object.fromEntries(Object.entries(TYPES).map(([t, [name]]) => [`req-${t}`, `Anforderungen: ${name} (${t})`])),
   parameter: 'Parameter (Appendix A)',
   punkte: 'Offene Punkte',
   abdeckung: 'Abdeckung durch die Szenarien',

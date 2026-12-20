@@ -1,0 +1,377 @@
+{
+  "source": "GRA_Gruppenentwurf.md",
+  "levels": [
+    "High Level – Kundensicht",
+    "Low Level – Funktionen",
+    "System – technische Vorgaben"
+  ],
+  "requirements": [
+    {
+      "id": "GRA-HL-01",
+      "type": "HL",
+      "level": "High Level – Kundensicht",
+      "group": "Was erwarte ich als Fahrer?",
+      "text": "Nach dem Fahrzeugstart muss der Tempomat ausgeschaltet sein.",
+      "remark": "",
+      "refs": []
+    },
+    {
+      "id": "GRA-HL-02",
+      "type": "HL",
+      "level": "High Level – Kundensicht",
+      "group": "Was erwarte ich als Fahrer?",
+      "text": "Der Fahrer muss den Tempomaten mit vier Tasten am Lenkrad bedienen können.",
+      "remark": "",
+      "refs": []
+    },
+    {
+      "id": "GRA-HL-03",
+      "type": "HL",
+      "level": "High Level – Kundensicht",
+      "group": "Was erwarte ich als Fahrer?",
+      "text": "Der Fahrer muss die aktuelle Geschwindigkeit als Ziel übernehmen und den eingestellten Wert erhöhen oder senken können.",
+      "remark": "",
+      "refs": []
+    },
+    {
+      "id": "GRA-HL-04",
+      "type": "HL",
+      "level": "High Level – Kundensicht",
+      "group": "Was erwarte ich als Fahrer?",
+      "text": "Bei aktiver Regelung muss das Fahrzeug die gewählte Geschwindigkeit im Rahmen der verfügbaren Motorleistung halten.",
+      "remark": "",
+      "refs": []
+    },
+    {
+      "id": "GRA-HL-05",
+      "type": "HL",
+      "level": "High Level – Kundensicht",
+      "group": "Was erwarte ich als Fahrer?",
+      "text": "Beim Bremsen muss der Tempomat die Regelung unterbrechen.",
+      "remark": "",
+      "refs": []
+    },
+    {
+      "id": "GRA-HL-06",
+      "type": "HL",
+      "level": "High Level – Kundensicht",
+      "group": "Was erwarte ich als Fahrer?",
+      "text": "Beim Treten der Kupplung muss der Tempomat die Regelung unterbrechen.",
+      "remark": "",
+      "refs": []
+    },
+    {
+      "id": "GRA-HL-07",
+      "type": "HL",
+      "level": "High Level – Kundensicht",
+      "group": "Was erwarte ich als Fahrer?",
+      "text": "Der Fahrer muss die Regelung pausieren und anschließend mit dem letzten Sollwert fortsetzen können.",
+      "remark": "",
+      "refs": []
+    },
+    {
+      "id": "GRA-HL-08",
+      "type": "HL",
+      "level": "High Level – Kundensicht",
+      "group": "Was erwarte ich als Fahrer?",
+      "text": "Nach dem Loslassen eines Pedals muss die Regelung bis zu einer bewussten Aktivierung durch den Fahrer unterbrochen bleiben.",
+      "remark": "",
+      "refs": []
+    },
+    {
+      "id": "GRA-HL-09",
+      "type": "HL",
+      "level": "High Level – Kundensicht",
+      "group": "Was erwarte ich als Fahrer?",
+      "text": "Der Fahrer muss am Tacho erkennen können, ob die Regelung aktiv ist und welche Sollgeschwindigkeit eingestellt ist.",
+      "remark": "",
+      "refs": []
+    },
+    {
+      "id": "GRA-HL-10",
+      "type": "HL",
+      "level": "High Level – Kundensicht",
+      "group": "Was erwarte ich als Fahrer?",
+      "text": "Beim Ausschalten muss der Tempomat den gespeicherten Sollwert löschen.",
+      "remark": "",
+      "refs": []
+    },
+    {
+      "id": "GRA-LL-01",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Bedienung und Sollwert",
+      "text": "Beim Start muss die GRA in AUS wechseln und den Speicher als leer kennzeichnen.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-01"
+      ]
+    },
+    {
+      "id": "GRA-LL-02",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Bedienung und Sollwert",
+      "text": "Der Schalter muss von AUS nach BEREIT, von BEREIT nach AUS und von AKTIV nach BEREIT schalten. In AUS müssen die anderen Tasten wirkungslos bleiben.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-02",
+        "GRA-HL-07"
+      ]
+    },
+    {
+      "id": "GRA-LL-03",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Bedienung und Sollwert",
+      "text": "Beim Wechsel nach AUS muss die GRA den Sollwert löschen. Beim Pausieren muss sie ihn behalten.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-07",
+        "GRA-HL-10"
+      ]
+    },
+    {
+      "id": "GRA-LL-04",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Bedienung und Sollwert",
+      "text": "In BEREIT mit leerem Speicher muss Plus oder Minus den gerundeten Istwert speichern. Bei Freigabe gemäß GRA-LL-08 muss die GRA dabei in AKTIV wechseln.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-03"
+      ]
+    },
+    {
+      "id": "GRA-LL-05",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Bedienung und Sollwert",
+      "text": "Bei vorhandenem Sollwert muss Plus den Wert um 1 km/h erhöhen und Minus ihn um 1 km/h senken. An der jeweiligen Grenze muss der Wert stehen bleiben. In BEREIT bleibt die Regelung dabei pausiert.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-03",
+        "GRA-HL-08"
+      ]
+    },
+    {
+      "id": "GRA-LL-06",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Bedienung und Sollwert",
+      "text": "In BEREIT muss Resume bei Freigabe die Regelung mit dem gespeicherten Ziel starten. Ohne Freigabe oder in AKTIV muss Resume wirkungslos bleiben.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-07",
+        "GRA-HL-08"
+      ]
+    },
+    {
+      "id": "GRA-LL-07",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Bedienung und Sollwert",
+      "text": "Solange ein Pedal betätigt ist, muss die GRA Plus, Minus und Resume ignorieren. Nach dem Loslassen muss sie auf einen neuen Tastendruck warten.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-05",
+        "GRA-HL-06",
+        "GRA-HL-08"
+      ]
+    },
+    {
+      "id": "GRA-LL-08",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Freigabe und Regelung",
+      "text": "Die Freigabe muss genau dann vorliegen, wenn beide Pedale frei sind, ein Ziel gespeichert ist und Istwert sowie Sollwert jeweils zwischen 30 und 200 km/h einschließlich liegen.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-04",
+        "GRA-HL-05",
+        "GRA-HL-06",
+        "GRA-HL-07",
+        "GRA-HL-08"
+      ]
+    },
+    {
+      "id": "GRA-LL-09",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Freigabe und Regelung",
+      "text": "Entfällt die Freigabe in AKTIV, muss die GRA in BEREIT wechseln. Bei einem Pedaldruck oder unzulässigen Istwert haben gleichzeitige Tastenbefehle keine Wirkung.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-05",
+        "GRA-HL-06",
+        "GRA-HL-08"
+      ]
+    },
+    {
+      "id": "GRA-LL-10",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Freigabe und Regelung",
+      "text": "Die GRA muss nach jeder Sollwertänderung die Freigabe erneut prüfen. Verlässt das Ziel den Regelbereich, muss der neue Wert gespeichert bleiben und die Regelung pausieren.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-03",
+        "GRA-HL-04"
+      ]
+    },
+    {
+      "id": "GRA-LL-11",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Freigabe und Regelung",
+      "text": "In AKTIV muss die GRA den Sollwert mit dem aktuellen Istwert vergleichen und daraus die Richtung der Beschleunigungsanforderung bestimmen.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-04"
+      ]
+    },
+    {
+      "id": "GRA-LL-12",
+      "type": "LL",
+      "level": "Low Level – Funktionen",
+      "group": "Freigabe und Regelung",
+      "text": "Die GRA muss nach jeder Zustands- oder Sollwertänderung die Anzeige aktualisieren.",
+      "remark": "",
+      "refs": [
+        "GRA-HL-09"
+      ]
+    },
+    {
+      "id": "GRA-SYS-01",
+      "type": "SYS",
+      "level": "System – technische Vorgaben",
+      "group": "Eingänge und Speicherung",
+      "text": "Die GRA muss die vier booleschen Signale DT_Switch_Function, DT_v_soll_plus, DT_v_soll_neg und DT_Resume als Schalter, Plus, Minus und Resume auswerten.",
+      "remark": "",
+      "refs": [
+        "GRA-LL-02",
+        "GRA-LL-04",
+        "GRA-LL-05",
+        "GRA-LL-06"
+      ]
+    },
+    {
+      "id": "GRA-SYS-02",
+      "type": "SYS",
+      "level": "System – technische Vorgaben",
+      "group": "Eingänge und Speicherung",
+      "text": "Nur der Wechsel von 0 auf 1 darf einen Tastenbefehl auslösen. Sind mehrere Tasten gleichzeitig gedrückt, muss die GRA neue Befehle ignorieren.",
+      "remark": "",
+      "refs": [
+        "GRA-LL-02",
+        "GRA-LL-04",
+        "GRA-LL-05",
+        "GRA-LL-06"
+      ]
+    },
+    {
+      "id": "GRA-SYS-03",
+      "type": "SYS",
+      "level": "System – technische Vorgaben",
+      "group": "Eingänge und Speicherung",
+      "text": "Die GRA muss Bremspedal und Kupplungspedal unabhängig auswerten. Bei 1 ist das jeweilige Pedal gedrückt, bei 0 ist es frei.",
+      "remark": "",
+      "refs": [
+        "GRA-LL-07",
+        "GRA-LL-08",
+        "GRA-LL-09"
+      ]
+    },
+    {
+      "id": "GRA-SYS-04",
+      "type": "SYS",
+      "level": "System – technische Vorgaben",
+      "group": "Eingänge und Speicherung",
+      "text": "Die GRA muss v_ist als uint16 in Schritten von 1/256 km/h einlesen. Für die Freigabe zählt der ungerundete Istwert. Nur bei der Übernahme als Ziel muss sie auf ganze km/h runden, ab 0,5 aufwärts.",
+      "remark": "",
+      "refs": [
+        "GRA-LL-04",
+        "GRA-LL-08",
+        "GRA-LL-11"
+      ]
+    },
+    {
+      "id": "GRA-SYS-05",
+      "type": "SYS",
+      "level": "System – technische Vorgaben",
+      "group": "Eingänge und Speicherung",
+      "text": "Die GRA muss Sollwerte von 0 bis 255 km/h in ganzen Schritten zulassen. Ein separates Merkmal muss einen leeren Speicher von einem gesetzten Wert von 0 km/h unterscheiden.",
+      "remark": "",
+      "refs": [
+        "GRA-LL-01",
+        "GRA-LL-03",
+        "GRA-LL-04",
+        "GRA-LL-05"
+      ]
+    },
+    {
+      "id": "GRA-SYS-06",
+      "type": "SYS",
+      "level": "System – technische Vorgaben",
+      "group": "Ausgänge",
+      "text": "Die GRA muss für „Funktion aktiv“ am Motor und „Funktionsstatus“ an der Anzeige in AKTIV jeweils 1 senden, in AUS und BEREIT jeweils 0.",
+      "remark": "",
+      "refs": [
+        "GRA-LL-01",
+        "GRA-LL-02",
+        "GRA-LL-09",
+        "GRA-LL-12"
+      ]
+    },
+    {
+      "id": "GRA-SYS-07",
+      "type": "SYS",
+      "level": "System – technische Vorgaben",
+      "group": "Ausgänge",
+      "text": "Die GRA muss den Sollwert als v_soll vom Typ uint8 an die Anzeige senden. Bei leerem Speicher muss sie 0 senden.",
+      "remark": "",
+      "refs": [
+        "GRA-LL-03",
+        "GRA-LL-12"
+      ]
+    },
+    {
+      "id": "GRA-SYS-08",
+      "type": "SYS",
+      "level": "System – technische Vorgaben",
+      "group": "Ausgänge",
+      "text": "Die GRA muss a_soll als int8 in Schritten von 1/16 m/s² an den Motor senden. In AUS und BEREIT muss sie 0 senden.",
+      "remark": "",
+      "refs": [
+        "GRA-LL-02",
+        "GRA-LL-09",
+        "GRA-LL-11"
+      ]
+    },
+    {
+      "id": "GRA-SYS-09",
+      "type": "SYS",
+      "level": "System – technische Vorgaben",
+      "group": "Ausgänge",
+      "text": "In AKTIV muss a_soll bei v_ist unter dem Sollwert positiv, bei Gleichheit null und über dem Sollwert negativ sein.",
+      "remark": "",
+      "refs": [
+        "GRA-LL-11"
+      ]
+    }
+  ],
+  "parameters": [],
+  "notes": {
+    "Zustände": [
+      "AUS bedeutet ausgeschaltet. In BEREIT ist der Tempomat eingeschaltet und regelt noch nicht oder pausiert. In AKTIV regelt er auf den gespeicherten Sollwert."
+    ],
+    "Beispiel für das Review": [
+      "Ich fahre mit 90 km/h und schalte den Tempomaten ein. Mit Plus übernehme ich 90 km/h. Beim Schalten trete ich die Kupplung. Die Regelung pausiert, die Anzeige zeigt weiterhin 90 km/h als Sollwert.",
+      "Nach dem Einkuppeln fahre ich mit 83 km/h. Erst wenn ich Resume drücke, regelt der Tempomat wieder auf 90 km/h."
+    ],
+    "Festlegungen für diesen Entwurf": [
+      "Ich unterscheide zwischen Einstellen und Regeln. Als Einstellbereich übernehme ich den Vorschlag der Gruppe von 0 bis 255 km/h. Für die aktive Regelung nehme ich 30 bis 200 km/h an. Die Aufgabe selbst nennt dafür keine Grenzen.",
+      "Der Schalter übernimmt auch die Pause. Ein Tastendruck ändert den Sollwert um 1 km/h. Die Zuordnung GRA-HL, GRA-LL und GRA-SYS folgt der Einteilung der Gruppe."
+    ]
+  }
+}

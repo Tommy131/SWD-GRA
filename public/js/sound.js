@@ -162,13 +162,13 @@ export class Sound {
     this.zuendung = t + 0.74;
   }
 
-  /** Hinweistöne der GRA */
+  /** Hinweistöne der GRA; mode = off | standby | active */
   ereignis(ev, mode) {
     if (!this.hoerbar) return;
     if (ev.kind === 'warn') for (let i = 0; i < 3; i++) this.ton(880, { nach: i * 0.2, dauer: 0.13, pegel: 0.16, art: 'triangle' });
     else if (ev.kind === 'ignored') this.ton(210, { dauer: 0.14, pegel: 0.1, art: 'triangle' });
     else if (mode !== this.mode) {
-      const folge = { ACTIVE: [660, 990], STANDBY: this.mode === 'OFF' ? [520, 660] : [780, 520], OFF: [520, 350] }[mode];
+      const folge = { active: [660, 990], standby: this.mode === 'off' ? [520, 660] : [780, 520], off: [520, 350] }[mode];
       folge.forEach((f, i) => this.ton(f, { nach: i * 0.11 }));
     }
     this.mode = mode;
@@ -177,7 +177,7 @@ export class Sound {
   /** Neustart der Simulation: Vergleichswerte verwerfen, damit kein Sprung hörbar wird */
   reset(sim) {
     this.vorher = {};
-    this.mode = sim.mode;
+    this.mode = sim.rolle;
     this.steht = sim.veh.v === 0;
   }
 
@@ -211,7 +211,7 @@ export class Sound {
     if (!this.aktiv) {
       this.aktiv = true;
       this.vorher = {};
-      this.mode = sim.mode;
+      this.mode = sim.rolle;
     }
     const t = c.currentTime;
     const zu = (param, wert, tau = 0.06) => param.setTargetAtTime(wert, t, tau);

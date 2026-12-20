@@ -1,6 +1,7 @@
-// Anforderungsansicht: System-Level und vier Arten von High-Level-Anforderungen, Rückverfolgbarkeit per Klick, Szenario-Abdeckung,
+// Anforderungsansicht: eine Spalte je Anforderungsart der Variante, Rückverfolgbarkeit per Klick, Szenario-Abdeckung,
 // Anzahl der Review-Rückmeldungen je Anforderung.
 import { $, $$, esc, ridHtml, store, related, TYPES } from './ui.js';
+import { TEXTE, BREIT } from './variante.js';
 
 export class RequirementsView {
   constructor({ onPlayScenario, onComment, countFor }) {
@@ -13,18 +14,20 @@ export class RequirementsView {
 
   render() {
     const req = store.req;
-    $('#req-source').innerHTML = `${req.requirements.length} Anforderungen aus <code>${esc(req.source)}</code>. Klick auf eine Anforderung zeigt verknüpfte Anforderungen. Die Verknüpfungen sind eine Zuordnung dieser Präsentation, das Dokument selbst enthält keine.`;
+    $('#req-source').innerHTML = `${req.requirements.length} Anforderungen aus <code>${esc(req.source)}</code>. Klick auf eine Anforderung zeigt verknüpfte Anforderungen. ${esc(TEXTE.bezug)}`;
+    $('#levels').style.setProperty('--spalten', Object.keys(TYPES).length - (BREIT ? 1 : 0));
     $('#levels').innerHTML = Object.entries(TYPES).map(([type, [name, desc]]) => {
       const items = req.requirements.filter((r) => r.type === type);
-      return `<div class="level ${type}"><h2>${name} <span class="muted">(${items.length})</span></h2><p>${type} · ${desc}</p>
+      return `<div class="level ${type}${type === BREIT ? ' breit' : ''}"><h2>${name} <span class="muted">(${items.length})</span></h2><p>${type} · ${desc}</p>
         <div class="level-items">${items.map((r) => this.card(r)).join('')}</div></div>`;
     }).join('');
 
+    const punkte = store.config.offenePunkte ?? [];
     $('#req-notes').innerHTML =
-      `<div class="card"><h2>Parameter (Appendix A)</h2><table class="params">${req.parameters.map((p) =>
-        `<tr><td><code>${esc(p.key)}</code></td><td>${esc(p.name)}</td><td>${esc(p.value)}</td></tr>`).join('')}</table></div>` +
-      `<div class="card"><h2>Offene Punkte aus der Umsetzung</h2><p class="muted">Beim Umsetzen in der Simulation aufgefallen, nicht Teil des Dokuments.</p><ul>${
-        (store.config.offenePunkte ?? []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div>`;
+      (req.parameters.length ? `<div class="card"><h2>Parameter (Appendix A)</h2><table class="params">${req.parameters.map((p) =>
+        `<tr><td><code>${esc(p.key)}</code></td><td>${esc(p.name)}</td><td>${esc(p.value)}</td></tr>`).join('')}</table></div>` : '') +
+      (TEXTE.notizKarten ? Object.entries(req.notes).map(([titel, ps]) => `<div class="card"><h2>${esc(titel)}</h2>${ps.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`).join('') : '') +
+      (punkte.length ? `<div class="card"><h2>${esc(TEXTE.punkte)}</h2><p class="muted">${esc(TEXTE.punkteHinweis)}</p><ul>${punkte.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div>` : '');
 
     $('#levels').addEventListener('click', (e) => {
       const scen = e.target.closest('.scen');

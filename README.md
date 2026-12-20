@@ -6,26 +6,33 @@ Die Webanwendung hat fünf Bereiche:
 
 | Bereich | Inhalt |
 | --- | --- |
-| **Präsentation** | Geführter 3D-Film (≈ 6 min, 15 Kapitel): Aufgabe → Systemarchitektur → Aufbau der Anforderungen → Zustandsautomat → sieben Szenarien → Abdeckung → Parameter und offene Punkte → QR-Code zum Review |
+| **Präsentation** | Geführter 3D-Film (≈ 6 min, 15 Kapitel): Aufgabe → Systemarchitektur → Aufbau der Anforderungen → Zustandsautomat → Szenarien → Abdeckung → offene Punkte → QR-Code zum Review |
 | **Folien** | Foliensatz zum Selbstvortragen: von Hand blättern, Texte, Layout, Bilder und Notizen im Browser bearbeiten, Referentenansicht |
-| **Simulator** | Selbst fahren: Lenkradtasten, Kupplung, Bremse, Gas und Gang. Signalausfall und interner Fehler lassen sich auslösen. Zeigt live Zustand, `ACTIVATE_ALLOWED`, alle Schnittstellensignale und welche Anforderung gerade wirkt |
-| **Anforderungen** | SLR, HLFR, HLPR, HLIR und HLRR mit Verknüpfungen per Klick, Parameter, Szenario-Abdeckung je Anforderung |
+| **Simulator** | Selbst fahren: Lenkradtasten, Kupplung, Bremse, Gas und Gang. Zeigt live Zustand, Aktivierungsbedingung, alle Schnittstellensignale und welche Anforderung gerade wirkt |
+| **Anforderungen** | Alle Anforderungen der Variante mit Verknüpfungen per Klick, Szenario-Abdeckung je Anforderung |
 | **Review** | Rückmeldungen (Vollständigkeit / Überschneidung / Konflikt / Sonstiges) in Echtzeit, Zustimmung, Moderation, Export als Markdown-Protokoll, CSV oder JSON |
 
 **Lokal vs. geteilt:** Die Simulation läuft nur im Browser jeder Person, Eingaben anderer wirken sich nicht auf die eigene Fahrt aus. Nur die Review-Rückmeldungen und die bearbeiteten Folien liegen auf dem Server. Dort werden alle Schreibzugriffe nacheinander abgearbeitet und atomar gespeichert. Deshalb können gleichzeitige Rückmeldungen sich nicht gegenseitig überschreiben.
 
-## Einzige Quelle der Anforderungen
+## Zwei Varianten, eine Codebasis
 
-Alle Texte stammen aus `docs/Testat2_SW-Design.md`. Der frühere `GRA_Gruppenentwurf.md` (HL / LL / SYS) ist abgelöst. Nach jeder Änderung am Dokument:
+| Zweig | Variante | Anforderungen |
+| --- | --- | --- |
+| `main` | `entwurf` | eigener Entwurf mit den Ebenen HL, LL und SYS (31 Anforderungen) |
+| `anforderungen-testat2` | `testat2` | Dokument der Gruppe, `docs/Testat2_SW-Design.md` (36 Anforderungen) |
+
+Alles, was von den Anforderungen abhängt (Logik, Szenarien, Texte, Folien), liegt in `public/varianten/<name>/`. Der
+übrige Code ist für beide gleich. Die Zweige unterscheiden sich **nur in `public/js/variante.js`**. Wie man mit beiden
+Zweigen arbeitet, steht in [public/varianten/README.md](public/varianten/README.md).
 
 ```bash
-npm run build   # erzeugt public/data/requirements.json und kopiert three.js / qrcode nach public/vendor
-npm test        # Prüffälle, je Anforderung benannt
+npm run build   # liest docs/Testat2_SW-Design.md neu ein und kopiert three.js / qrcode nach public/vendor
+npm test        # prüft immer beide Varianten
 ```
 
-Die GRA-Logik steht in `public/js/gra-logic.js` und ist für Browser und Tests derselbe Code. Wenn sich eine Anforderung inhaltlich ändert, muss die Logik dort angepasst werden. Die Tests zeigen dann, was nicht mehr passt, auch wenn Parameter der Logik vom Appendix A abweichen. Nach einer Parameteränderung muss zusätzlich `PARAMS_CRC` angepasst werden (HLRR-007).
-
-Das Dokument enthält keine Verweise zwischen den Anforderungen. Die Verknüpfungen in der Oberfläche stehen getrennt in `public/data/zuordnung.json` und sind eine Zuordnung dieser Präsentation. Die offenen Punkte für die Diskussion stehen in `public/data/praesentation.json`.
+Ändert sich eine Anforderung inhaltlich, muss `gra-logic.js` der Variante angepasst werden. Nach einer Parameteränderung
+in `testat2` außerdem `PARAMS_CRC` (HLRR-007). Das Dokument der Gruppe enthält keine Verweise zwischen den Anforderungen;
+die Verknüpfungen in `testat2/zuordnung.json` sind eine Ergänzung dieser Präsentation.
 
 ## Ton
 
@@ -45,7 +52,7 @@ Beim Blättern laufen automatisch ein Übergang (Lichtstreifen, Würfel, Zoom, S
 
 Zum Bearbeiten mit dem `ADMIN_TOKEN` anmelden. Änderungen bleiben als Entwurf im eigenen Browser, bis **Speichern** sie für alle bereitstellt. Hat inzwischen jemand anderes gespeichert, wird nichts überschrieben, sondern nachgefragt. Notizen sind nicht geheim: Wer die Seite öffnen kann, kann sie einblenden.
 
-Gespeichert wird in `data/folien.json` auf dem jeweiligen Server (die vorige Fassung als `.bak`), **nicht** im Git-Repository. Um eine Fassung mit der Gruppe zu teilen: **Exportieren** und die Datei als `public/data/folien.json` einchecken. Eine bereits gespeicherte Fassung hat auf dem Server Vorrang, bis dort **Standardfassung** gewählt wird.
+Gespeichert wird in `data/folien-<variante>.json` auf dem jeweiligen Server (die vorige Fassung als `.bak`), **nicht** im Git-Repository. Um eine Fassung mit der Gruppe zu teilen: **Exportieren** und die Datei als `public/varianten/<variante>/folien.json` einchecken. Eine bereits gespeicherte Fassung hat auf dem Server Vorrang, bis dort **Standardfassung** gewählt wird.
 
 ## Lokal starten
 
@@ -67,7 +74,7 @@ Voraussetzung: Node.js ≥ 20. Laufzeit-Abhängigkeiten gibt es keine: `server.j
 | `HOST` | Bind-Adresse | `0.0.0.0` |
 | `ADMIN_TOKEN` | Token für die Moderation (Status, Entscheidung, Löschen). Leer = Moderation aus | – |
 | `PUBLIC_URL` | Öffentliche Adresse für den QR-Code im Film, z. B. `https://gra.example.org` | Adresse im Browser |
-| `DATA_DIR` | Ablage von `feedback.json` | `./data` |
+| `DATA_DIR` | Ablage von Rückmeldungen und Folien | `./data` |
 
 **Mit Docker:**
 
@@ -97,7 +104,7 @@ location / {
 3. Unter **Review → Moderation** mit dem `ADMIN_TOKEN` anmelden, Rückmeldungen live mit Status und Entscheidung versehen.
 4. **⬇ Protokoll (Markdown)** liefert das fertige Review-Protokoll für die Abgabe.
 
-Die Rückmeldungen liegen in `data/feedback.json`. Zum Zurücksetzen vor dem echten Review den Server stoppen und die Datei löschen.
+Die Rückmeldungen liegen in `data/feedback-<variante>.json`. Zum Zurücksetzen vor dem echten Review den Server stoppen und die Datei löschen.
 
 ## Video neu aufnehmen
 
@@ -120,9 +127,21 @@ des Modells ausgeblendet. Lenkrad, Kombiinstrument, Pedale und Schalthebel sind 
 
 ## Annahmen der Simulation
 
-Diese Annahmen stehen nicht in den Anforderungen und sind nur für die Darstellung nötig:
+Diese Annahmen stehen nicht in den Anforderungen und sind nur für die Darstellung nötig.
 
-- Betrag von `a_soll`: proportional zur Abweichung (0,45 1/s), höchstens +2 m/s², mindestens 1/16 m/s². Ist `v_ist` ≥ `v_soll`, sendet die GRA 0 und das Fahrzeug rollt aus (HLFR-009 fordert nur Beschleunigung).
+Beide Varianten:
+
+- Betrag von `a_soll`: proportional zur Abweichung (0,45 1/s), höchstens +2 m/s², mindestens 1/16 m/s².
+- Fahrzeugmodell, Motor, Gänge und Fahrermodell sind vereinfacht.
+
+Variante `entwurf`:
+
+- `a_soll` reicht bis −4 m/s². Die Motorbremse setzt davon höchstens 1,5 m/s² um.
+- Die Anzeige stellt `v_soll = 0` als „– – –“ dar.
+
+Variante `testat2`:
+
+- Ist `v_ist` ≥ `v_soll`, sendet die GRA 0 und das Fahrzeug rollt aus (HLFR-009 fordert nur Beschleunigung).
 - Beim Aktivieren wird `v_soll` auf ganze km/h gerundet. Datentypen (uint16, int8, uint8) sind angenommen, die LLIR fehlen noch.
 - Ein Schritt über 30 oder 200 km/h hinaus endet auf der Grenze.
 - Verlässt `v_ist` in *ACTIVE* den Bereich 30–200 km/h, bleibt die GRA aktiv.
@@ -130,7 +149,6 @@ Diese Annahmen stehen nicht in den Anforderungen und sind nur für die Darstellu
 - Taster wirken nur beim Drücken (0 → 1). Bei mehreren gleichzeitig gilt ON/OFF vor Pause/Resume vor `v_soll±`; `v_soll+` und `v_soll−` zusammen heben sich auf.
 - Ein Signalausfall wird im nächsten 10-ms-Zyklus erkannt. Solange er besteht, bleibt die GRA gesperrt.
 - Die Zeiten (HLPR) und die MTBF (HLRR-001) weist die Simulation nicht nach.
-- Fahrzeugmodell, Motor, Gänge und Fahrermodell sind vereinfacht.
 
 ## Aufbau
 
@@ -142,9 +160,9 @@ public/js/folien-modell.js  Datenmodell, auch vom Server zur Prüfung benutzt
 public/js/folien-effekte.js  Übergänge und Aufbau der Folien
 public/js/sound.js        Fahrgeräusche und GRA-Töne
 public/js/motor-worklet.js  Motormodell (Audio-Thread)
-public/js/gra-logic.js    Funktionslogik nach Dokument – liefert je Schritt die ausgelösten IDs
+public/js/variante.js     wählt die Variante (einziger Unterschied der Zweige)
+public/varianten/         Logik, Szenarien, Texte und Daten je Variante
 public/js/sim.js          Fahrzeugmodell, 10-ms-Zyklus, Szenario-Abspieler
-public/js/scenarios.js    sieben Szenarien (Aktionen, Untertitel, Kamera)
 public/js/scene3d.js      three.js-Bühne: Fahrzeug, Cockpit, Straße, Röntgenansicht
 public/js/film.js         Kapitelfolge der Präsentation
 public/js/review.js       Live-Review

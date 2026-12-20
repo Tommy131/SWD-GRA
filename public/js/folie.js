@@ -2,7 +2,7 @@
 // Gemeinsam genutzt von der Folienansicht, den Miniaturen und der Referentenansicht.
 import { esc, ridHtml, store, TYPES } from './ui.js';
 import { StateMachineView } from './statemachine.js';
-import { SCENARIOS } from './scenarios.js';
+import { SCENARIOS, ID_MUSTER } from './variante.js';
 import { useCaseSvg } from './usecase.js';
 
 const B = 1280;
@@ -25,7 +25,7 @@ function auszeichnung(s) {
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\*([^*\s][^*]*)\*/g, '<i>$1</i>')
-    .replace(/\b(?:SLR|HL[FPIR]R)-\d{3}\b/g, (id) => (store.byId.has(id) ? ridHtml(id) : id));
+    .replace(ID_MUSTER, (id) => (store.byId.has(id) ? ridHtml(id) : id));
 }
 
 /** Kleines Markdown: „- “ und „1. “ Listen (zwei Leerzeichen = eingerückt), „## “ Überschrift, Absätze */
@@ -52,7 +52,7 @@ export function textHtml(src) {
 function inhaltHtml(f) {
   const reqs = store.req.requirements;
   if (f.inhalt.startsWith('req-') || f.inhalt === 'ids') {
-    const ids = f.text2.match(/\b[A-Z]+-\d{3}\b/g) ?? [];
+    const ids = f.text2.match(ID_MUSTER) ?? [];
     const list = f.inhalt === 'ids' ? ids.map((id) => store.byId.get(id)).filter(Boolean) : reqs.filter((r) => r.type === f.inhalt.slice(4));
     if (!list.length) return '<div class="f-leer">Noch keine gültigen IDs eingetragen</div>';
     return `<div class="f-reqs ${f.layout !== 'gross' ? '' : list.length > 5 ? 'zweispaltig' : 'wenig'}">${list.map((r) => `<div>${ridHtml(r.id)}<span>${esc(r.text)}</span></div>`).join('')}</div>`;
@@ -63,7 +63,7 @@ function inhaltHtml(f) {
     case 'usecase': return useCaseSvg();
     case 'arten': return `<div class="f-arten">${Object.entries(TYPES).map(([t, [name, desc]]) =>
       `<div class="lv ${t}"><div class="n">${reqs.filter((r) => r.type === t).length}</div><div class="t">${name}</div><div class="d">${t} · ${desc}</div></div>`).join('')}</div>`;
-    case 'parameter': return `<table class="f-param">${store.req.parameters.filter((p) => p.key !== 'ACTIVATE_ALLOWED').map((p) =>
+    case 'parameter': return !store.req.parameters.length ? '<div class="f-leer">Dieses Dokument enthält keine Parameterliste</div>' : `<table class="f-param">${store.req.parameters.filter((p) => p.key !== 'ACTIVATE_ALLOWED').map((p) =>
       `<tr><td><code>${esc(p.key)}</code></td><td>${esc(p.name)}</td><td><b>${esc(p.value)}</b></td></tr>`).join('')}</table>`;
     case 'punkte': return `<ul>${(store.config.offenePunkte ?? []).map((p) => `<li>${zeile(p)}</li>`).join('')}</ul>`;
     case 'abdeckung': {

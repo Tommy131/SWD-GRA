@@ -1,4 +1,8 @@
 // Kleine DOM-Hilfen und gemeinsamer Datenbestand.
+import { TYPES, typeOf, kurz, ID } from './variante.js';
+
+/** Ordner mit den Daten der gezeigten Variante */
+export const DATEN = `varianten/${ID}`;
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -8,18 +12,10 @@ export const esc = (s) =>
 
 export const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '–');
 
-/** Anforderungsarten des Dokuments; der Schlüssel ist das ID-Präfix */
-export const TYPES = {
-  SLR: ['System-Level', 'Was die Funktionssteuerung insgesamt leisten muss'],
-  HLFR: ['Funktional', 'Zustände, Taster, Pedale, Regelung, Anzeige'],
-  HLPR: ['Leistung', 'Zeiten für Einlesen, Senden, Verarbeiten'],
-  HLIR: ['Schnittstellen', 'Signale von und zu den Steuergeräten'],
-  HLRR: ['Zuverlässigkeit', 'Fehler, Signalausfall, Neustart, Parameter'],
-};
-export const typeOf = (id) => id.split('-')[0];
+export { TYPES, typeOf };
 
 export function ridHtml(id) {
-  return `<span class="rid ${esc(typeOf(id))}" data-id="${esc(id)}">${esc(id)}</span>`;
+  return `<span class="rid ${esc(typeOf(id))}" data-id="${esc(id)}">${esc(kurz(id))}</span>`;
 }
 
 /** Anforderungen + abgeleitete Verknüpfungen */
@@ -64,7 +60,7 @@ export function initTooltips() {
     const r = store.byId.get(el.dataset.id);
     if (!r) return;
     current = el;
-    tip.innerHTML = `<b>${esc(r.id)}</b> ${esc(r.text)}<span class="grp">${esc(r.group ?? '')}${r.refs.length ? ` · Bezug: ${r.refs.join(', ')}` : ''}</span>`;
+    tip.innerHTML = `<b>${esc(r.id)}</b> ${esc(r.text)}<span class="grp">${esc(r.group ?? '')}${r.refs.length ? ` · Bezug: ${r.refs.map(kurz).join(', ')}` : ''}</span>`;
     tip.hidden = false;
     const b = el.getBoundingClientRect();
     const w = tip.offsetWidth;

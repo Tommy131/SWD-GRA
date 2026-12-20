@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { createCluster } from './cluster.js';
+import { TEXTE, anzeigeText } from './variante.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const WHEEL_C = V(-0.37, 0.98, -0.38); // Lenkradmitte
@@ -512,6 +513,8 @@ export class Stage {
       const axis = new THREE.Vector3(1, 0, 0).transformDirection(node.matrixWorld);
       // Felge, Reifen und Bremsscheibe drehen sich, der Bremssattel bleibt stehen
       this.wheels.push({ parts: node.children.filter((c) => !/BrakePad/.test(c.name)), sign: Math.sign(axis.x) || 1 });
+      const felge = node.children.find((c) => /Rim$/.test(c.name));
+      if (felge) this.felgenUnschaerfe(node, felge, name.endsWith('L') ? 1 : -1);
     }
 
     // Kennzeichen (Ingolstadt, erfundene Nummer): Euro-Feld, schwarze Schrift, Plaketten
@@ -560,6 +563,90 @@ export class Stage {
       p.rotation.y = dir > 0 ? Math.PI : 0;
       this.car.add(p);
     }
+  }
+
+  /**
+   * Bewegungsunschärfe der Felge: Bei höherem Tempo legt sich eine Scheibe darüber, die das Bild der Felge über eine
+   * Umdrehung mittelt, und die scharfe Felge tritt zurück.
+   */
+  felgenUnschaerfe(rad, felge, aussen) {
+    const R = 0.31;
+    this.felgen ??= { echt: [], scheiben: [], material: null };
+    if (!this.felgen.material) {
+      // Felge einmal von außen rendern, dann rings um die Achse mitteln
+      const N = 256;
+      const ziel = new THREE.WebGLRenderTarget(N, N);
+      const buehne = new THREE.Scene();
+      buehne.environment = this.scene.environment;
+      buehne.environmentIntensity = this.scene.environmentIntensity;
+      buehne.add(new THREE.HemisphereLight(0xdfeeff, 0x4a5a3a, 0.7));
+      const kopie = felge.clone();
+      kopie.position.set(0, 0, 0);
+      kopie.quaternion.identity();
+      buehne.add(kopie);
+      const kamera = new THREE.OrthographicCamera(-R, R, R, -R, 0.01, 2);
+      kamera.position.set(aussen, 0, 0);
+      kamera.lookAt(0, 0, 0);
+      const alpha = this.renderer.getClearAlpha();
+      this.renderer.setClearAlpha(0);
+      this.renderer.setRenderTarget(ziel);
+      this.renderer.clear();
+      this.renderer.render(buehne, kamera);
+      const px = new Uint8Array(N * N * 4);
+      this.renderer.readRenderTargetPixels(ziel, 0, 0, N, N, px);
+      this.renderer.setRenderTarget(null);
+      this.renderer.setClearAlpha(alpha);
+      ziel.dispose();
+
+      const ringe = Array.from({ length: N / 2 }, () => [0, 0, 0, 0, 0]);
+      const radius = (i) => Math.hypot((i % N) - N / 2 + 0.5, ((i / N) | 0) - N / 2 + 0.5);
+      for (let i = 0; i < N * N; i++) {
+        const g = ringe[radius(i) | 0];
+        if (!g) continue;
+        const a = px[i * 4 + 3] / 255;
+        for (let k = 0; k < 3; k++) g[k] += px[i * 4 + k] * a;
+        g[3] += a;
+        g[4]++;
+      }
+      const out = new Uint8Array(N * N * 4);
+      for (let i = 0; i < N * N; i++) {
+        const g = ringe[radius(i) | 0];
+        if (!g || !g[3]) continue;
+        for (let k = 0; k < 3; k++) out[i * 4 + k] = (0.45 * g[k]) / g[3]; // glänzende Stellen dämpfen
+        out[i * 4 + 3] = (255 * g[3]) / g[4];
+      }
+      const tex = new THREE.DataTexture(out, N, N);
+      tex.minFilter = tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      this.felgen.material = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false });
+    }
+    const scheibe = new THREE.Mesh(new THREE.CircleGeometry(R, 40), this.felgen.material);
+    scheibe.rotation.y = (aussen * Math.PI) / 2;
+    scheibe.position.x = aussen * 0.115;
+    scheibe.visible = false;
+    rad.add(scheibe);
+    felge.traverse((o) => {
+      if (!o.isMesh) return;
+      const eigen = (m) => {
+        const c = m.clone();
+        c.transparent = true;
+        this.felgen.echt.push(c);
+        return c;
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(eigen) : eigen(o.material);
+    });
+    this.felgen.scheiben.push(scheibe);
+  }
+
+  /** Anteil der Unschärfe nach Tempo: ab 25 km/h zunehmend, ab 60 km/h voll */
+  felgenTempo(v) {
+    if (!this.felgen) return;
+    const k = Math.max(0, Math.min(1, (v * 3.6 - 25) / 35));
+    if (k === this.felgen.k) return;
+    this.felgen.k = k;
+    for (const m of this.felgen.echt) m.opacity = 1 - 0.6 * k;
+    this.felgen.material.opacity = 0.9 * k;
+    for (const scheibe of this.felgen.scheiben) scheibe.visible = k > 0;
   }
 
   labelTexture(text, { w = 128, h = 96, bg = '#1b2128', fg = '#e6edf3', font = 52 } = {}) {
@@ -768,10 +855,10 @@ export class Stage {
     const wl = (x, y) => this.steering.localToWorld(V(x, y, 0.03));
     this.steering.updateMatrixWorld(true);
     this.viewLabels = [
-      mk('ON/OFF<small>DT_Switch_Function</small>', wl(-0.2, 0.07), 'lenkrad', 'left'),
-      mk('Pause/Resume<small>DT_Resume</small>', wl(-0.2, -0.065), 'lenkrad', 'left'),
-      mk('v_soll+<small>DT_v_soll_plus</small>', wl(0.2, 0.07), 'lenkrad', 'right'),
-      mk('v_soll−<small>DT_v_soll_neg</small>', wl(0.2, -0.065), 'lenkrad', 'right'),
+      mk(`${TEXTE.tasten.switchFn}<small>DT_Switch_Function</small>`, wl(-0.2, 0.07), 'lenkrad', 'left'),
+      mk(`${TEXTE.tasten.resume}<small>DT_Resume</small>`, wl(-0.2, -0.065), 'lenkrad', 'left'),
+      mk(`${TEXTE.tasten.plus}<small>DT_v_soll_plus</small>`, wl(0.2, 0.07), 'lenkrad', 'right'),
+      mk(`${TEXTE.tasten.minus}<small>DT_v_soll_neg</small>`, wl(0.2, -0.065), 'lenkrad', 'right'),
       mk('Kupplung<small>Kupplungspedal</small>', V(-0.62, 0.66, -0.92), 'pedale'),
       mk('Bremse<small>Bremspedal</small>', V(-0.45, 0.69, -0.9), 'pedale'),
       mk('Gas<small>kein GRA-Eingang</small>', V(-0.28, 0.66, -0.92), 'pedale'),
@@ -818,7 +905,11 @@ export class Stage {
     // Umgebung und Räder
     this.updateWorld(veh.dist);
     this.sky.material.uniforms.time.value = this.time;
-    for (const w of this.wheels) for (const p of w.parts) p.rotateX((-w.sign * veh.v * dt) / this.wheelR);
+    // Die Felge wiederholt sich alle 72°. Dreht sie sich je Bild um mehr als die Hälfte, scheint sie rückwärts zu
+    // laufen (100 km/h bei 60 Bildern: 70°). Gezeigt werden daher höchstens 23° je Bild, den Rest übernimmt die Unschärfe.
+    const winkel = Math.min((veh.v * dt) / this.wheelR, 0.4);
+    for (const w of this.wheels) for (const p of w.parts) p.rotateX(-w.sign * winkel);
+    this.felgenTempo(veh.v);
     this.car.position.y = LIFT + Math.sin(this.time * 9) * 0.002 * Math.min(1, veh.v / 20);
     this.tailMat.emissiveIntensity = veh.brakePos > 0.2 ? 2.5 : 0.6;
 
@@ -844,7 +935,7 @@ export class Stage {
     this.lever.rotation.x = this.leverPos.z * 6;
 
     // Kombiinstrument
-    if (this.cluster.draw({ kmh: sim.kmh, rpm: veh.rpm, gear: veh.gear, statusOn: out.statusOn, statusActive: out.statusActive, vSollDisplay: out.vSollDisplay, clutch: inp.clutch, brake: inp.brake })) {
+    if (this.cluster.draw({ kmh: sim.kmh, rpm: veh.rpm, gear: veh.gear, zustand: sim.mode, statusOn: out.statusOn, statusActive: out.statusActive, vSollDisplay: out.vSollDisplay, clutch: inp.clutch, brake: inp.brake })) {
       this.clusterTex.needsUpdate = true;
     }
 
@@ -921,14 +1012,14 @@ export class Stage {
   updateSystem(dt, sim) {
     const inp = sim.input;
     const out = sim.lastResult.outputs;
-      const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
+    const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
     const sig = {
       lenkrad: `DT_Switch_Function ${inp.switchFn ? 1 : 0} · DT_v_soll_plus ${inp.plus ? 1 : 0}<br>DT_v_soll_neg ${inp.minus ? 1 : 0} · DT_Resume ${inp.resume ? 1 : 0}`,
       bremse: `Bremspedal ${inp.brake ? 1 : 0}<br>v_ist ${fmt(sim.kmh)} km/h`,
       getriebe: `Kupplungspedal ${inp.clutch ? 1 : 0}`,
       motor: `a_soll ${out.aSoll >= 0 ? '+' : ''}${fmt(out.aSoll, 2)} m/s²<br>Funktion aktiv ${out.funktionAktiv}`,
-      anzeige: `ON/OFF ${out.statusOn} · ACTIVE/STANDBY ${out.statusActive}<br>v_soll ${out.vSollDisplay} km/h`,
-      fsg: `Zustand <b class="mode-${sim.mode}">${sim.mode}</b> · ${sim.lastResult.ready ? `ACTIVATE_ALLOWED ${sim.lastResult.allowed.ok ? '✔' : '✘'}` : 'gesperrt'}`,
+      anzeige: anzeigeText(out),
+      fsg: `Zustand <b class="mode-${sim.rolle}">${sim.mode}</b> · ${sim.lastResult.ready ? `${TEXTE.freigabe} ${sim.lastResult.allowed.ok ? '✔' : '✘'}` : 'gesperrt'}`,
     };
     // Ausgefallene Eingangssignale: Beschriftung und Leitung rot, kein Signalfluss
     const lost = { lenkrad: inp.lostLenkrad, bremse: inp.lostBremse, getriebe: inp.lostGetriebe };

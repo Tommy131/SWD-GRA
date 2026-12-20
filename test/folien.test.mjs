@@ -7,9 +7,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pruefeFolien } from '../public/js/folien-modell.js';
+import { ID } from '../public/js/variante.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const standard = JSON.parse(readFileSync(join(root, 'public/data/folien.json'), 'utf8')).folien;
+const standard = JSON.parse(readFileSync(join(root, 'public/varianten', ID, 'folien.json'), 'utf8')).folien;
 const dir = mkdtempSync(join(tmpdir(), 'gra-folien-'));
 let server;
 let base;
@@ -54,7 +55,7 @@ test('speichern: nur mit Token, mit Konflikterkennung, zurücksetzbar', async ()
 
   assert.equal((await call('DELETE', { rev: r.rev })).status, 200);
   assert.equal((await call('GET', null, null)).folien.length, standard.length);
-  assert.ok(existsSync(join(dir, 'folien.json.bak')));
+  assert.ok(existsSync(join(dir, `folien-${ID}.json.bak`)));
 });
 
 test('gleichzeitiges Speichern: genau eine Fassung gewinnt', async () => {

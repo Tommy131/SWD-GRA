@@ -1,10 +1,12 @@
-// Liest das Anforderungsdokument (Markdown) und erzeugt public/data/requirements.json.
+// Liest das Anforderungsdokument (Markdown) und erzeugt public/varianten/testat2/requirements.json.
+// Die Variante „entwurf“ hat keine Quelle im Repository; dort ist requirements.json selbst die Quelle.
 // Einzige Quelle der Anforderungen: nach jeder Änderung am Dokument `npm run build` ausführen.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ziel = join(root, 'public/varianten/testat2');
 const source = resolve(root, process.argv[2] ?? 'docs/Testat2_SW-Design.md');
 const md = readFileSync(source, 'utf8').replace(/\r\n/g, '\n');
 
@@ -51,14 +53,13 @@ for (const [id] of md.matchAll(/\b(?:SLR|HL[A-Z]R)-\d+\b/g)) if (!ids.has(id)) t
 if (ids.size !== requirements.length) throw new Error('Doppelte Anforderungs-ID im Dokument');
 
 // Das Dokument enthält keine Verweise zwischen den Anforderungen. Die Zuordnung der
-// Präsentation steht deshalb getrennt davon in public/data/zuordnung.json.
-const trace = JSON.parse(readFileSync(join(root, 'public/data/zuordnung.json'), 'utf8')).bezug;
+// Präsentation steht deshalb getrennt davon in zuordnung.json.
+const trace = JSON.parse(readFileSync(join(ziel, 'zuordnung.json'), 'utf8')).bezug;
 for (const [id, refs] of Object.entries(trace)) {
   for (const x of [id, ...refs]) if (!ids.has(x)) throw new Error(`zuordnung.json: unbekannte ID ${x}`);
   requirements.find((r) => r.id === id).refs = refs;
 }
 
 const out = { source: relative(root, source).replace(/\\/g, '/'), levels, requirements, parameters, notes };
-mkdirSync(join(root, 'public/data'), { recursive: true });
-writeFileSync(join(root, 'public/data/requirements.json'), JSON.stringify(out, null, 2) + '\n');
+writeFileSync(join(ziel, 'requirements.json'), JSON.stringify(out, null, 2) + '\n');
 console.log(`requirements.json: ${requirements.length} Anforderungen, ${parameters.length} Parameter aus ${out.source}`);

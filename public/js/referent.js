@@ -1,12 +1,12 @@
 // Referentenansicht: zweites Fenster mit Notizen, nächster Folie und Uhr.
 // Der Folienstand kommt aus dem Hauptfenster (gleicher Browser), geblättert wird in beiden gemeinsam.
-import { $, indexRequirements, store } from './ui.js';
+import { $, indexRequirements, store, DATEN } from './ui.js';
 import { zeichneFolie, skaliere } from './folie.js';
 import { dryRun } from './sim.js';
-import { SCENARIOS } from './scenarios.js';
+import { SCENARIOS } from './variante.js';
 
 const json = (u) => fetch(u).then((r) => r.json());
-const [req, cfg] = await Promise.all([json('data/requirements.json'), json('data/praesentation.json')]);
+const [req, cfg] = await Promise.all([json(`${DATEN}/requirements.json`), json(`${DATEN}/praesentation.json`)]);
 indexRequirements(req);
 store.config = cfg;
 for (const s of SCENARIOS) store.scenarioIds.set(s.id, dryRun(s).ids);

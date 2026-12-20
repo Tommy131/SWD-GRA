@@ -1,7 +1,6 @@
 // Einstieg: lädt die Anforderungen, verbindet Simulation, 3D-Bühne, Film, Simulator,
 // Anforderungsansicht und Live-Review.
 import { Simulation, ScenarioPlayer, dryRun } from './sim.js';
-import { SCENARIOS } from './scenarios.js';
 import { Stage, CAMERAS } from './scene3d.js';
 import { StateMachineView } from './statemachine.js';
 import { Film } from './film.js';
@@ -9,8 +8,8 @@ import { Review } from './review.js';
 import { RequirementsView } from './reqs.js';
 import { Folien } from './folien.js';
 import { Sound } from './sound.js';
-import { BUTTONS, SIGNAL, SOURCES, MODE } from './gra-logic.js';
-import { $, $$, esc, fmt, ridHtml, store, indexRequirements, initTooltips, Fade } from './ui.js';
+import { SCENARIOS, BUTTONS, SIGNAL, SOURCES, MODE, TEXTE, CHECKS, ANZEIGE_SIGNALE, TYP_V_IST, TYP_A_SOLL } from './variante.js';
+import { $, $$, esc, fmt, ridHtml, store, DATEN, indexRequirements, initTooltips, Fade } from './ui.js';
 
 const RECORD = new URLSearchParams(location.search).has('record');
 const STAGE_VIEWS = new Set(['praesentation', 'simulator']);
@@ -28,9 +27,10 @@ let filmStarted = false;
 // ---------------------------------------------------------------------------------------
 async function main() {
   const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  const [req, apiCfg, localCfg] = await Promise.all([getJson('data/requirements.json'), getJson('api/config'), getJson('data/praesentation.json')]);
+  const [req, apiCfg, localCfg] = await Promise.all([getJson(`${DATEN}/requirements.json`), getJson('api/config'), getJson(`${DATEN}/praesentation.json`)]);
   store.config = { ...localCfg, ...apiCfg, publicUrl: apiCfg.publicUrl || localCfg.publicUrl || '' };
   indexRequirements(req);
+  beschrifte();
 
   // Welche Anforderungen löst welches Szenario aus? (aus der echten Logik berechnet)
   for (const sc of SCENARIOS) {
@@ -119,6 +119,21 @@ async function main() {
     };
     requestAnimationFrame(loop);
   }
+}
+
+/** Feste Texte der Seite, die von der Variante abhängen */
+function beschrifte() {
+  const setze = (id, text) => ($(id).textContent = text);
+  setze('#start-untertitel', TEXTE.untertitel);
+  setze('#req-titel', TEXTE.anforderungen);
+  setze('#hud-mode', Object.values(MODE)[0]);
+  setze('#hud-frei-name', TEXTE.freigabeKurz);
+  setze('#signal-hinweis', TEXTE.signalHinweis);
+  const ids = (xs) => xs.map((id) => ridHtml(id)).join(' ');
+  $('#freigabe-titel').innerHTML = `${esc(TEXTE.freigabe)} ${ids(TEXTE.freigabeIds)}`;
+  $('#stoerung-ids').innerHTML = ids(TEXTE.stoerungIds);
+  $('#stoerungen').hidden = !Object.keys(SOURCES).length;
+  for (const [k, name] of Object.entries(TEXTE.tasten)) $(`[data-btn="${k}"] small`).textContent = `${name} · ${BUTTONS.indexOf(k) + 1}`;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -226,7 +241,7 @@ function updateHud() {
   const out = sim.lastResult.outputs;
   const mode = $('#hud-mode');
   mode.textContent = sim.mode;
-  mode.className = `mode-chip ${sim.mode}`;
+  mode.className = `mode-chip ${sim.rolle}`;
   $('#hud-vist').textContent = fmt(sim.kmh);
   $('#hud-vsoll').textContent = out.vSollDisplay > 0 ? out.vSollDisplay : '–';
   $('#hud-asoll').textContent = `${out.aSoll > 0 ? '+' : ''}${fmt(out.aSoll, 2)}`;
@@ -243,9 +258,9 @@ function bindSim() {
     switch (type) {
       case 'event':
         addTicker(data);
-        if (sim.t > 0 && (!quiet || view === 'simulator')) sound?.ereignis(data, sim.mode);
+        if (sim.t > 0 && (!quiet || view === 'simulator')) sound?.ereignis(data, sim.rolle);
         if (view === 'simulator') addLog(data);
-        if (smView && /Sollgeschwindigkeit ⇒/.test(data.text)) smView.pulseSelf(MODE.ACTIVE);
+        if (smView && TEXTE.sollGeaendert.test(data.text)) smView.pulseSelf(sim.mode);
         break;
       case 'caption':
         setCaption(data.title, data.text);
@@ -515,7 +530,7 @@ function startFree(kmh) {
   setCaption(null);
   stage.setCamera('fahrer');
   markCam('fahrer');
-  showNotice(kmh ? `Freie Fahrt mit ${kmh} km/h – GRA mit ON/OFF (Taste 1) einschalten` : 'Freie Fahrt: Kupplung (C) treten, Gang einlegen (→), Gas geben (↑)');
+  showNotice(kmh ? `Freie Fahrt mit ${kmh} km/h – ${TEXTE.einschalten}` : 'Freie Fahrt: Kupplung (C) treten, Gang einlegen (→), Gas geben (↑)');
 }
 
 function playScenario(sc) {
@@ -562,27 +577,20 @@ const SIGNAL_ROWS = [
   [SIGNAL.resume, (s) => s.input.resume ? 1 : 0],
   ['Bremse → FSG', null],
   ['Bremspedal', (s) => s.input.brake ? 1 : 0],
-  ['v_ist (uint16*)', (s) => `${Math.round(s.kmh * 256)} ≙ ${fmt(s.kmh, 2)} km/h`],
+  [`v_ist (${TYP_V_IST})`, (s) => `${Math.round(s.kmh * 256)} ≙ ${fmt(s.kmh, 2)} km/h`],
   ['Getriebe → FSG', null],
   ['Kupplungspedal', (s) => s.input.clutch ? 1 : 0],
   ['FSG → Motor', null],
-  ['a_soll (int8*)', (s) => `${s.lastResult.outputs.aSollRaw} ≙ ${fmt(s.lastResult.outputs.aSoll, 3)} m/s²`],
+  [`a_soll (${TYP_A_SOLL})`, (s) => `${s.lastResult.outputs.aSollRaw} ≙ ${fmt(s.lastResult.outputs.aSoll, 3)} m/s²`],
   ['Funktion aktiv', (s) => s.lastResult.outputs.funktionAktiv],
   ['FSG → Anzeige', null],
-  ['Status ON/OFF', (s) => s.lastResult.outputs.statusOn],
-  ['Status ACTIVE/STANDBY', (s) => s.lastResult.outputs.statusActive],
-  ['v_soll (uint8*)', (s) => s.lastResult.outputs.vSollDisplay],
+  ...ANZEIGE_SIGNALE.map(([name, f]) => [name, (s) => f(s.lastResult.outputs)]),
 ];
 function buildSignals() {
   $('#signals').innerHTML = SIGNAL_ROWS.map(([name, f], i) =>
     f ? `<tr data-i="${i}"><td>${esc(name)}</td><td></td></tr>` : `<tr><th colspan="2">${esc(name)}</th></tr>`).join('');
 }
 
-const CHECKS = [
-  ['istImBereich', '30 km/h ≤ v_ist ≤ 200 km/h'],
-  ['bremseFrei', 'Bremse = 0'],
-  ['kupplungFrei', 'Kupplung = 0'],
-];
 function updatePanel() {
   smView.set(sim.mode);
   const f = sim.lastResult.allowed;

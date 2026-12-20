@@ -1,11 +1,10 @@
 // Folienansicht: von Hand blättern, im Browser bearbeiten, Referentenansicht steuern.
 // Änderungen liegen zuerst als Entwurf in diesem Browser; „Speichern“ stellt sie für alle bereit.
-import { $, $$, esc } from './ui.js';
+import { $, $$, esc, DATEN } from './ui.js';
 import { zeichneFolie, skaliere } from './folie.js';
 import { uebergang, aufbau } from './folien-effekte.js';
 import { LAYOUTS, INHALTE, VERHAELTNISSE, SCHRIFT, UEBERGANG, AUFBAU, neueFolie, pruefeFolien } from './folien-modell.js';
-
-const ENTWURF = 'gra-folien-entwurf';
+import { ENTWURF, TEXTE } from './variante.js';
 
 export class Folien {
   /** @param ctx { review, onSzenario(id) } */
@@ -37,7 +36,7 @@ export class Folien {
   async hole() {
     const r = await fetch('api/folien').catch(() => null);
     if (r?.ok) return r.json();
-    return { rev: 0, ...(await (await fetch('data/folien.json')).json()) };
+    return { rev: 0, ...(await (await fetch(`${DATEN}/folien.json`)).json()) };
   }
 
   async lade({ entwurf = true } = {}) {
@@ -238,6 +237,7 @@ export class Folien {
   }
 
   buildForm() {
+    $('#f-beispiel').textContent = TEXTE.beispielIds.split(' ')[0];
     const opt = (o) => Object.entries(o).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
     $('#f-layout').innerHTML = opt(LAYOUTS);
     $('#f-inhalt').innerHTML = opt(INHALTE);
@@ -262,7 +262,7 @@ export class Folien {
     $('#f-feld-inhalt').hidden = !mitInhalt;
     $('#f-feld-verhaeltnis').hidden = !['zwei', 'zweiR'].includes(layout);
     $('#f-feld-text2').hidden = !mitInhalt || !['text', 'ids'].includes(inhalt);
-    $('#f-text2-name').textContent = inhalt === 'ids' ? 'IDs der Anforderungen, z. B. HLFR-001 HLFR-006' : 'Zweiter Textblock';
+    $('#f-text2-name').textContent = inhalt === 'ids' ? `IDs der Anforderungen, z. B. ${TEXTE.beispielIds}` : 'Zweiter Textblock';
     $('#f-feld-bild').hidden = !mitInhalt || inhalt !== 'bild';
     $('#f-bild-weg').hidden = !bild;
   }

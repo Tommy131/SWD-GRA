@@ -13,14 +13,17 @@ import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { join, extname, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pruefeFolien, MAX_BYTES } from './public/js/folien-modell.js';
+import * as VARIANTE from './public/js/variante.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(ROOT, 'public');
 const PORT = +(process.env.PORT ?? 8080);
 const HOST = process.env.HOST ?? '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR ?? join(ROOT, 'data');
-const DATA_FILE = join(DATA_DIR, 'feedback.json');
-const FOLIEN_FILE = join(DATA_DIR, 'folien.json');
+// Je Variante eigene Dateien: Rückmeldungen und Folien beziehen sich auf deren Anforderungen
+const VORLAGEN = join(PUBLIC, 'varianten', VARIANTE.ID);
+const DATA_FILE = join(DATA_DIR, `feedback-${VARIANTE.ID}.json`);
+const FOLIEN_FILE = join(DATA_DIR, `folien-${VARIANTE.ID}.json`);
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? '';
 const PUBLIC_URL = process.env.PUBLIC_URL ?? '';
 
@@ -62,6 +65,7 @@ let queue = Promise.resolve();
 
 async function load() {
   await mkdir(DATA_DIR, { recursive: true });
+  await uebernimmAlteDateien();
   try {
     const data = JSON.parse(await readFile(DATA_FILE, 'utf8'));
     items = data.items ?? [];
@@ -69,6 +73,20 @@ async function load() {
   } catch (e) {
     if (e.code !== 'ENOENT') throw e;
   }
+}
+
+/** Dateien aus der Zeit vor den Varianten umbenennen, wenn sie zu dieser Variante gehören */
+async function uebernimmAlteDateien() {
+  const da = (f) => stat(f).then(() => true, () => false);
+  const alt = join(DATA_DIR, 'feedback.json');
+  if (!(await da(DATA_FILE)) && (await da(alt))) {
+    const ids = new Set(requirements().requirements.map((r) => r.id));
+    const bezug = (JSON.parse(await readFile(alt, 'utf8')).items ?? []).map((x) => x.reqId).filter(Boolean);
+    if (bezug.length && bezug.every((id) => ids.has(id))) await rename(alt, DATA_FILE);
+    else console.log('Hinweis: data/feedback.json gehört nicht eindeutig zu dieser Variante und bleibt liegen.');
+  }
+  const altF = VARIANTE.ALT_FOLIEN && join(DATA_DIR, VARIANTE.ALT_FOLIEN);
+  if (altF && !(await da(FOLIEN_FILE)) && (await da(altF))) await rename(altF, FOLIEN_FILE);
 }
 
 /** Führt eine Änderung exklusiv aus und schreibt danach atomar auf die Platte. */
@@ -111,11 +129,11 @@ async function ladeFolien() {
     return JSON.parse(await readFile(FOLIEN_FILE, 'utf8'));
   } catch (e) {
     if (e.code !== 'ENOENT') throw e;
-    return { rev: 0, ...JSON.parse(await readFile(join(PUBLIC, 'data/folien.json'), 'utf8')) };
+    return { rev: 0, ...JSON.parse(await readFile(join(VORLAGEN, 'folien.json'), 'utf8')) };
   }
 }
 
-const requirements = () => JSON.parse(readFileSync(join(PUBLIC, 'data/requirements.json'), 'utf8'));
+const requirements = () => JSON.parse(readFileSync(join(VORLAGEN, 'requirements.json'), 'utf8'));
 
 // ---------------------------------------------------------------------------------------
 // Live-Kanal (Server-Sent Events)
@@ -461,5 +479,6 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`GRA-Präsentation läuft auf http://localhost:${server.address().port}`);
   console.log(ADMIN_TOKEN ? 'Moderation: aktiv (ADMIN_TOKEN gesetzt)' : 'Moderation: aus – ADMIN_TOKEN setzen, um Status/Entscheidungen zu pflegen');
+  console.log(`Anforderungen: Variante ${VARIANTE.ID}`);
   console.log(`Daten: ${DATA_FILE}`);
 });

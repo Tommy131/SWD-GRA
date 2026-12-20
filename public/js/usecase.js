@@ -1,4 +1,6 @@
 // Use-Case-Diagramm der GRA als SVG. Die Anwendungsfälle sind aus den Anforderungen abgeleitet.
+import { USECASES } from './variante.js';
+
 const AKTEURE = [
   { x: 70, y: 270, name: ['Fahrer'] },
   { x: 1110, y: 90, name: ['Bremsen-', 'Steuergerät'] },
@@ -6,16 +8,9 @@ const AKTEURE = [
   { x: 1110, y: 360, name: ['Motor-', 'Steuergerät'] },
   { x: 1110, y: 495, name: ['Tacho-', 'instrument'] },
 ];
-const FAELLE = [
-  { x: 385, y: 80, t: 'GRA ein- und ausschalten', id: 'HLFR-001' },
-  { x: 385, y: 185, t: 'Regelung aktivieren', id: 'HLFR-002 · HLFR-003' },
-  { x: 385, y: 290, t: 'Sollgeschwindigkeit ändern', id: 'HLFR-007 · HLFR-008' },
-  { x: 385, y: 395, t: 'Regelung pausieren', id: 'HLFR-004 · 005 · 006' },
-  { x: 385, y: 505, t: 'Zustand und v_soll ablesen', id: 'HLFR-010' },
-  { x: 800, y: 130, t: 'ACTIVATE_ALLOWED prüfen', id: 'Appendix A' },
-  { x: 800, y: 270, t: 'Geschwindigkeit halten', id: 'HLFR-009' },
-  { x: 800, y: 405, t: 'Signalausfall behandeln', id: 'HLRR-004 · HLRR-005' },
-];
+// Feste Anordnung, Beschriftung aus der Variante: links die Fälle des Fahrers, rechts die der Steuergeräte
+const ORTE = [[385, 80], [385, 185], [385, 290], [385, 395], [385, 505], [800, 130], [800, 270], [800, 405]];
+const FAELLE = USECASES.map(([t, id], i) => ({ x: ORTE[i][0], y: ORTE[i][1], t, id }));
 const RX = 138;
 const RY = 36;
 // [Akteur, Fall] · Linien enden seitlich an der Ellipse, so kreuzen sie keine andere
