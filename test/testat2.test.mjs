@@ -69,6 +69,7 @@ for (const [b, req] of [['plus', 'HLFR-002'], ['minus', 'HLFR-002'], ['resume', 
     const r = g.press(b);
     assert.equal(g.s.mode, MODE.ACTIVE);
     assert.equal(g.s.vSoll, 87);
+    assert.equal(r.outputs.funktionAktiv, 1, 'ACTIVE geht im selben Zyklus an die Motorsteuerung');
     assert.ok(ids(r).includes(req));
   });
   test(`ACTIVATE_ALLOWED: ${b} nur bei 30–200 km/h, Bremse 0, Kupplung 0`, () => {
@@ -94,6 +95,14 @@ test('HLFR-003: Pause/Resume kehrt nicht zum alten Sollwert zurück', () => {
   g.speed(83);
   g.press('resume');
   assert.equal(g.s.vSoll, 83);
+});
+
+test('Pausieren verwirft die Sollgeschwindigkeit (Design-Entscheidung)', () => {
+  for (const pausiere of [(g) => g.press('resume'), (g) => g.set('brake', 1), (g) => g.set('clutch', 1)]) {
+    const g = active(90);
+    pausiere(g);
+    assert.deepEqual([g.s.mode, g.s.hasSoll, g.last.outputs.vSollDisplay], [MODE.STANDBY, false, 0]);
+  }
 });
 
 test('HLFR-004: Pause/Resume in ACTIVE → STANDBY', () => {
@@ -211,15 +220,33 @@ test('HLRR-007: veränderter Parametersatz wird erkannt und sperrt die GRA', () 
 
 test('Szenarien: laufen durch und lösen nur Anforderungen des Dokuments aus', () => {
   const known = new Set(doc.requirements.map((r) => r.id));
-  const all = new Set();
   for (const sc of VARIANTE.SCENARIOS) {
     const r = dryRun(sc, VARIANTE);
     assert.ok(r.duration < 60, `${sc.id} endet nicht`);
-    for (const id of r.ids) {
-      assert.ok(known.has(id), `${sc.id}: unbekannte ID ${id}`);
-      all.add(id);
-    }
+    for (const id of r.ids) assert.ok(known.has(id), `${sc.id}: unbekannte ID ${id}`);
   }
-  // Zeiten und MTBF sind in der Simulation nicht nachweisbar, alles andere muss vorkommen.
-  assert.deepEqual([...known].filter((id) => !all.has(id)), ['HLPR-001', 'HLPR-002', 'HLPR-003', 'HLRR-001']);
+});
+
+test('Die drei Szenarien zeigen, was die Anweisungen verlangen', () => {
+  assert.equal(VARIANTE.SCENARIOS.length, 3);
+  const [s1, s2, s3] = VARIANTE.SCENARIOS.map((sc) => dryRun(sc, VARIANTE).log.map((e) => e.text));
+  const folge = (log, ...muster) => {
+    let i = -1;
+    for (const m of muster) {
+      i = log.findIndex((t, k) => k > i && m.test(t));
+      assert.ok(i >= 0, `${m} fehlt in:\n${log.join('\n')}`);
+    }
+  };
+  folge(s1, /OFF ⇒ STANDBY/, /STANDBY ⇒ ACTIVE.* 80 km/, /⇒ 85 km/, /⇒ 90 km/, /v_soll−.*⇒ 85 km/);
+  folge(s2, /OFF ⇒ STANDBY/, /ACTIVATE_ALLOWED nicht erfüllt \(v_ist außerhalb/);
+  assert.ok(!s2.some((t) => /⇒ ACTIVE/.test(t)));
+  folge(s3, /STANDBY ⇒ ACTIVE/, /Auskuppeln: ACTIVE ⇒ STANDBY/, /STANDBY ⇒ ACTIVE.* 40 km/);
+});
+
+test('Folien: jede Überschrift der Vorlage ist eine Folie, alles erscheint auf einmal', () => {
+  const md = readFileSync(new URL('../docs/testat2_sw-design_presentation.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const { folien } = JSON.parse(readFileSync(new URL('../public/varianten/testat2/folien.json', import.meta.url), 'utf8'));
+  const titel = [md.match(/^title: "(.+)"$/m)[1], ...[...md.matchAll(/^# (.+)$/gm)].map((m) => m[1].trim())];
+  assert.deepEqual(folien.map((f) => f.titel), titel);
+  assert.ok(folien.every((f) => f.aufbau === 'gemeinsam'));
 });

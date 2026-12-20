@@ -13,16 +13,17 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#praesentation">
+  <a class="brand" id="brand" href="#">
     <span class="logo" aria-hidden="true">GRA</span>
     <span class="brand-text"><b>Geschwindigkeitsregelanlage</b><small>Praktikum Softwaredesign · Anforderungs-Review</small></span>
   </a>
   <nav class="tabs" aria-label="Bereiche">
-    <a href="#praesentation" data-view="praesentation">Präsentation</a>
-    <a href="#folien" data-view="folien">Folien</a>
-    <a href="#simulator" data-view="simulator">Simulator</a>
-    <a href="#anforderungen" data-view="anforderungen">Anforderungen</a>
-    <a href="#review" data-view="review">Review <span class="badge" id="review-count">0</span></a>
+    <a href="#praesentation" data-view="praesentation" hidden>Präsentation</a>
+    <a href="#folien" data-view="folien" hidden>Folien</a>
+    <a href="#simulator" data-view="simulator" hidden>Simulator</a>
+    <a href="#anforderungen" data-view="anforderungen" hidden>Anforderungen</a>
+    <a href="#review" data-view="review" hidden>Review <span class="badge" id="review-count">0</span></a>
+    <a href="#dokument" data-view="dokument" hidden>Anforderungsdokument</a>
   </nav>
   <div class="top-right">
     <span class="live" id="live" title="Verbindung zum Review-Server">● offline</span>
@@ -105,7 +106,17 @@
             </div>
           </div>
         </div>
-        <div class="notice" id="sim-notice" hidden></div>
+        <div class="notice" id="sim-notice" role="status" hidden></div>
+        <!-- Rundgang durch die Systemkomponenten -->
+        <div class="komp" id="komp" hidden>
+          <div class="komp-wahl" id="komp-wahl" role="group" aria-label="Systemkomponenten"></div>
+          <div class="komp-text" id="komp-text" aria-live="polite"></div>
+          <div class="komp-fuss">
+            <button class="btn" id="komp-prev">← Zurück</button>
+            <button class="btn" id="komp-next">Weiter →</button>
+            <button class="btn primary" id="komp-ende">Selbst fahren</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -113,6 +124,7 @@
       <p class="local-note">🔒 Die Simulation läuft nur in Ihrem Browser. Eingaben anderer Teilnehmender wirken sich nicht auf Ihre Fahrt aus.</p>
       <details open>
         <summary>Szenarien</summary>
+        <button class="btn" id="komp-start" hidden>Systemkomponenten ansehen</button>
         <div class="scenario-list" id="scenario-list"></div>
         <div class="free-drive">
           <span>Freie Fahrt:</span>
@@ -146,6 +158,7 @@
         <summary>Abdeckung in dieser Sitzung <b id="cov-count">0/0</b></summary>
         <div class="cov" id="cov"></div>
       </details>
+      <p class="muted small-note">3D-Modell: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener noreferrer">Car Concept</a>, Khronos Group, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, angepasst</p>
     </aside>
   </section>
 
@@ -214,6 +227,9 @@
       <button class="btn" id="f-edit" title="Bearbeiten (E)">✎ Bearbeiten</button>
     </div>
   </section>
+
+  <!-- Anforderungsdokument als PDF; das PDF wird erst beim ersten Öffnen geladen -->
+  <section class="dokument" id="view-dokument" hidden></section>
 
   <!-- Anforderungen -->
   <section class="page" id="view-anforderungen" hidden>

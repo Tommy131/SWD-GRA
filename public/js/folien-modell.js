@@ -36,7 +36,7 @@ export const UEBERGANG = {
   blende: 'Überblenden',
   keiner: 'Ohne',
 };
-export const AUFBAU = { auto: 'Nacheinander (automatisch)', aus: 'Alles sofort' };
+export const AUFBAU = { auto: 'Nacheinander (automatisch)', gemeinsam: 'Alles auf einmal (animiert)', aus: 'Ohne Animation' };
 export const MAX_BYTES = 12 * 1024 * 1024;
 
 const BILD = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;

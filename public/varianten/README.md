@@ -27,7 +27,7 @@ Varianten.
 | --- | --- |
 | `gra-logic.js` | Zustandslogik: `createGra`, `step`, `MODE`, `BUTTONS`, `SIGNAL`, `SOURCES`, `CYCLE_MS`, `kmhToRaw` |
 | `scenarios.js` | Szenarien für Film und Simulator |
-| `index.js` | Beschriftungen, Anforderungsarten, Zustandsautomat, Filmtexte, Use-Cases |
+| `index.js` | Reiter (`REITER`), PDF (`DOKUMENT`), Folienstil (`FOLIEN_STIL`), Rundgang (`KOMPONENTEN`), Beschriftungen, Anforderungsarten, Zustandsautomat, Filmtexte, Use-Cases |
 | `requirements.json` | Anforderungen |
 | `praesentation.json` | Gruppe, Adresse, offene Punkte |
 | `folien.json` | mitgelieferter Foliensatz |

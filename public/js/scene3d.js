@@ -808,6 +808,7 @@ export class Stage {
 
       const div = document.createElement('div');
       div.className = `ecu-label ecu-${key}`;
+      div.dataset.ecu = key;
       div.innerHTML = `<b>${e.title}</b><span class="sig"></span>`;
       const label = new CSS2DObject(div);
       label.position.copy(e.label);

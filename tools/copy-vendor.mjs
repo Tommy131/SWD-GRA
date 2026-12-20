@@ -1,4 +1,4 @@
-// Kopiert die benötigten Bibliotheken nach public/vendor, damit der Server rein statisch ausliefern kann.
+// Kopiert die benötigten Bibliotheken nach public/vendor und das Anforderungsdokument nach public/dokumente, damit der Server rein statisch ausliefern kann.
 import { mkdirSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,9 +15,10 @@ const files = [
   ['node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js', 'public/vendor/three/addons/geometries/RoundedBoxGeometry.js'],
   ['node_modules/three/LICENSE', 'public/vendor/three/LICENSE'],
   ['node_modules/qrcode-generator/dist/qrcode.mjs', 'public/vendor/qrcode/qrcode.mjs'],
+  ['docs/Testat2_SW-Design.pdf', 'public/dokumente/Testat2_SW-Design.pdf'],
 ];
 for (const [from, to] of files) {
   mkdirSync(dirname(join(root, to)), { recursive: true });
   copyFileSync(join(root, from), join(root, to));
 }
-console.log(`vendor: ${files.length} Dateien kopiert`);
+console.log(`vendor und dokumente: ${files.length} Dateien kopiert`);

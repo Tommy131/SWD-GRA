@@ -508,3 +508,38 @@ legend { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
   .ticker { display: none; }
   .notice { top: 66px; width: 92%; font-size: 13px; text-align: center; }
 }
+
+/* ---------- Anforderungsdokument (PDF) ---------- */
+.dokument { flex: 1; min-width: 0; display: flex; }
+.dokument object { flex: 1; width: 100%; height: 100%; border: 0; }
+.dokument p { padding: 40px; text-align: center; font-size: 18px; }
+
+/* ---------- Rundgang durch die Systemkomponenten ---------- */
+.komp {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(820px, 94%);
+  padding: 14px 18px; border-radius: 14px; background: rgba(8, 13, 19, 0.9); border: 1px solid var(--line);
+}
+.komp-wahl, .komp-fuss { display: flex; flex-wrap: wrap; gap: 6px; }
+.komp-wahl button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.komp-wahl button:hover, .komp-wahl button[aria-pressed="true"] { border-color: var(--accent); }
+.komp-wahl button[aria-pressed="true"] { color: var(--accent); }
+.komp-text { min-height: 112px; padding: 12px 0; font-size: 17px; }
+.komp-text h2 { margin: 0 0 4px; font-size: 20px; }
+.komp-text p { margin: 0 0 6px; }
+.komp-signale { font-size: 15px; color: #b9c6d3; }
+.komp-signale code { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 8px; border-radius: 6px; background: var(--panel2); color: var(--text); font-family: var(--mono); font-size: 14px; }
+.komp-fuss .primary { margin-left: auto; }
+#komp-start { margin-top: 8px; }
+.stage-view.rundgang :is(.pad, .cams) { display: none; }
+.stage-view.rundgang .ecu-label { pointer-events: auto; cursor: pointer; }
+.stage-view.rundgang .ecu-label:hover { border-color: var(--accent); }
+
+/* Rückmeldungen unter Kamerawahl und Statusanzeige, nicht darüber */
+.notice { top: 138px; width: max-content; max-width: min(620px, 92%); background: #2b2413; text-align: center; }
+@media (max-width: 800px) {
+  .komp { bottom: 6px; padding: 8px 10px; }
+  .komp-wahl { flex-wrap: nowrap; overflow-x: auto; }
+  .komp-wahl button { flex: none; }
+  .komp-text { min-height: 0; padding: 8px 0; font-size: 14px; }
+  .komp-text h2 { display: none; }
+}

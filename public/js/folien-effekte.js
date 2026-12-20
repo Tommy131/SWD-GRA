@@ -79,15 +79,15 @@ export function uebergang(host, alt, neu, art, richtung, nr) {
   return ende;
 }
 
-/** Inhalt nacheinander erscheinen lassen; Zahlen zählen hoch, der Zustandsautomat zeichnet sich */
-export function aufbau(el, start = 350) {
+/** Inhalt ohne weiteren Klick erscheinen lassen, nacheinander oder gemeinsam; Zahlen zählen hoch, der Zustandsautomat zeichnet sich */
+export function aufbau(el, gemeinsam = false, start = 350) {
   if (reduziert.matches) return;
   const rein = (x, delay, von = { opacity: 0, transform: 'translateY(22px)', filter: 'blur(6px)' }, duration = 520) =>
     x.animate([von, {}], { duration, delay, easing: WEICH, fill: 'backwards' });
   for (const x of $$('.f-kopf, h2', el)) rein(x, start - 150, { opacity: 0, transform: 'translateX(-40px)', filter: 'blur(8px)' });
 
   const teile = $$('.f-rumpf :is(p, h3, li, tr, .f-reqs > div, .f-arten > .lv, .f-szen > button, .covgrid > .rid, .f-bild)', el);
-  const schritt = Math.min(130, 1300 / Math.max(1, teile.length));
+  const schritt = gemeinsam ? 0 : Math.min(130, 1300 / Math.max(1, teile.length));
   teile.forEach((x, i) => {
     const t = start + 100 + i * schritt;
     if (x.matches('.f-bild')) rein(x, t, { opacity: 0, transform: 'scale(0.85)', filter: 'blur(10px)' }, 800);

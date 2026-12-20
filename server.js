@@ -48,6 +48,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.pdf': 'application/pdf',
   '.glb': 'model/gltf-binary',
   '.jpg': 'image/jpeg',
   '.mp4': 'video/mp4',

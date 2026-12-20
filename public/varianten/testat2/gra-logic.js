@@ -57,7 +57,7 @@ export const SOURCES = Object.freeze({
   lostGetriebe: { name: 'Getriebe', signals: 'Kupplungspedal' },
 });
 
-/** v_ist-Rohwert (ANNAHME: uint16, 1/256 km/h – Typen stehen laut Dokument in den LLIR) */
+/** v_ist-Rohwert (ANNAHME: uint16, 1/256 km/h – das Dokument legt keine Typen fest) */
 export const rawToKmh = (raw) => raw / 256;
 export const kmhToRaw = (kmh) => Math.max(0, Math.min(65535, Math.round(kmh * 256)));
 /** ANNAHME: Übernahme als v_soll gerundet auf ganze km/h */
@@ -102,6 +102,14 @@ export function computeASollRaw(s, vIstRaw) {
 /** GRA deaktivieren und gespeicherte Daten verwerfen */
 function switchOff(s) {
   s.mode = MODE.OFF;
+  s.hasSoll = false;
+  s.vSoll = 0;
+}
+
+/** Regelung pausieren. Die Sollgeschwindigkeit wird nicht zwischengespeichert
+ *  (Design-Entscheidung, docs/testat2_sw-design_presentation.md). */
+function pause(s) {
+  s.mode = MODE.STANDBY;
   s.hasSoll = false;
   s.vSoll = 0;
 }
@@ -165,7 +173,7 @@ export function step(s, inp) {
   s.prevBrake = brake;
   s.prevClutch = clutch;
   if (s.mode === MODE.ACTIVE && (brake || clutch)) {
-    s.mode = MODE.STANDBY;
+    pause(s);
     if (brake) emit('Bremse: ACTIVE ⇒ STANDBY, Regelung pausiert', ['HLFR-005', 'SLR-004'], 'state');
     else emit('Auskuppeln: ACTIVE ⇒ STANDBY, Regelung pausiert', ['HLFR-006', 'SLR-003'], 'state');
   }
@@ -248,7 +256,7 @@ function command(s, edge, inp, emit) {
 
   // ACTIVE
   if (b === 'resume') {
-    s.mode = MODE.STANDBY;
+    pause(s);
     emit('Pause/Resume: ACTIVE ⇒ STANDBY, Regelung pausiert', ['HLFR-004', sig], 'state');
     return;
   }

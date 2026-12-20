@@ -58,7 +58,7 @@
       "type": "HLFR",
       "level": "High-Level",
       "group": "Funktionale Anforderungen",
-      "text": "Die Funktionssteuerung muss bei Betätigung des Sollgeschwindigkeit+-Tasters oder des Sollgeschwindigkeit−-Tasters in STANDBY die Regelung starten (ACTIVE) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung ACTIVATE_ALLOWED erfüllt ist.",
+      "text": "Die Funktionssteuerung muss bei Betätigung des Sollgeschwindigkeit+-Tasters oder des Sollgeschwindigkeit−-Tasters in STANDBY die Regelung starten (ACTIVE an Motorsteuerung senden) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung ACTIVATE_ALLOWED erfüllt ist.",
       "remark": "",
       "refs": [
         "SLR-001"
@@ -69,7 +69,7 @@
       "type": "HLFR",
       "level": "High-Level",
       "group": "Funktionale Anforderungen",
-      "text": "Die Funktionssteuerung muss bei Betätigung des Pause/Resume-Tasters in STANDBY die Regelung starten (ACTIVE) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung ACTIVATE_ALLOWED erfüllt ist.",
+      "text": "Die Funktionssteuerung muss bei Betätigung des Pause/Resume-Tasters in STANDBY die Regelung starten (ACTIVE an Motorsteuerung senden) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung ACTIVATE_ALLOWED erfüllt ist.",
       "remark": "",
       "refs": [
         "SLR-001"
@@ -192,7 +192,7 @@
       "type": "HLIR",
       "level": "High-Level",
       "group": "Schnittstellen-Anforderungen",
-      "text": "Die Funktionssteuerung muss das Signal DT_Switch_Function vom Drucktaster ON/OFF am Lenkrad empfangen.",
+      "text": "Die Funktionssteuerung muss das Signal DT_Switch_Function vom Lenkrad-Drucktaster ON/OFF empfangen.",
       "remark": "",
       "refs": [
         "SLR-002",
@@ -204,7 +204,7 @@
       "type": "HLIR",
       "level": "High-Level",
       "group": "Schnittstellen-Anforderungen",
-      "text": "Die Funktionssteuerung muss das Signal DT_v_soll_plus vom Drucktaster v_soll+ am Lenkrad empfangen.",
+      "text": "Die Funktionssteuerung muss das Signal DT_v_soll_plus vom Lenkrad-Drucktaster v_soll+ empfangen.",
       "remark": "",
       "refs": [
         "SLR-002",
@@ -217,7 +217,7 @@
       "type": "HLIR",
       "level": "High-Level",
       "group": "Schnittstellen-Anforderungen",
-      "text": "Die Funktionssteuerung muss das Signal DT_v_soll_neg vom Drucktaster v_soll- am Lenkrad empfangen.",
+      "text": "Die Funktionssteuerung muss das Signal DT_v_soll_neg vom Lenkrad-Drucktaster v_soll- empfangen.",
       "remark": "",
       "refs": [
         "SLR-002",
@@ -230,7 +230,7 @@
       "type": "HLIR",
       "level": "High-Level",
       "group": "Schnittstellen-Anforderungen",
-      "text": "Die Funktionssteuerung muss das Signal DT_Resume vom Drucktaster Pause/Resume am Lenkrad empfangen.",
+      "text": "Die Funktionssteuerung muss das Signal DT_Resume vom Lenkrad-Drucktaster Pause/Resume empfangen.",
       "remark": "",
       "refs": [
         "SLR-002",
@@ -466,9 +466,5 @@
       "value": "(30 km/h <= v_ist <= 200 km/h AND Bremse == 0 AND Kupplung == 0)"
     }
   ],
-  "notes": {
-    "Schnittstellen-Anforderungen": [
-      "Typen, Skalierung und Wertebereiche stehen in den LLIR"
-    ]
-  }
+  "notes": {}
 }

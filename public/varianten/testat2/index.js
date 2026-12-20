@@ -6,15 +6,35 @@ export * from './gra-logic.js';
 export { SCENARIOS } from './scenarios.js';
 
 export const ID = 'testat2';
-// Dateien und Entwürfe aus der Zeit, als es nur diese Variante der Folien gab
-export const ALT_FOLIEN = 'folien.json';
-export const ENTWURF = 'gra-folien-entwurf';
+// Eigener Name, damit Entwürfe des früheren Foliensatzes den neuen nicht überdecken
+export const ENTWURF = 'gra-folien-entwurf-testat2';
 
 /** Rolle eines Zustands für Farben, Töne und Darstellung */
 export const ROLLE = { [MODE.OFF]: 'off', [MODE.STANDBY]: 'standby', [MODE.ACTIVE]: 'active' };
 
 /** Höchste Motorbremse auf Wunsch der GRA (m/s²). 0: Die GRA fordert nur Beschleunigung an (HLFR-009). */
 export const SCHUB = 0;
+
+// --- Aufbau der Seite (docs/anweisungen_struktur_presentation.md) -------------------------------
+/** Reiter in dieser Reihenfolge: [Ansicht, Beschriftung]. Der erste ist die Startseite. */
+export const REITER = [
+  ['folien', 'Präsentation'],
+  ['simulator', 'Simulation'],
+  ['dokument', 'Anforderungsdokument'],
+];
+/** PDF für die Ansicht „dokument“, von `npm run build` aus docs/ kopiert */
+export const DOKUMENT = 'dokumente/Testat2_SW-Design.pdf';
+export const FOLIEN_STIL = 'schlicht'; // ruhiges Layout, ein Klick auf die Folie blättert weiter
+
+/** Rundgang zu Beginn der Simulation: [Steuergerät in der 3D-Ansicht, Name, Text, Überschrift der Signale, Signale] */
+export const KOMPONENTEN = [
+  ['fsg', 'Funktionssteuerung', 'Hier läuft die GRA. Nur dieses Steuergerät liegt innerhalb der Systemgrenze, alle anderen Komponenten gehören zum Systemkontext.', '', []],
+  ['lenkrad', 'Lenkrad', 'Über vier Drucktaster bedient der Fahrer die GRA.', 'Sendet an die Funktionssteuerung', ['ON/OFF', 'Sollgeschwindigkeit+', 'Sollgeschwindigkeit−', 'Pause/Resume']],
+  ['bremse', 'Bremse', 'Betätigt der Fahrer die Bremse, pausiert die Regelung.', 'Sendet an die Funktionssteuerung', ['Bremspedal', 'Ist-Geschwindigkeit']],
+  ['getriebe', 'Kupplung (Getriebe)', 'Beim Auskuppeln pausiert die Regelung. Danach muss der Fahrer sie selbst wieder aktivieren.', 'Sendet an die Funktionssteuerung', ['Kupplungspedal']],
+  ['motor', 'Motor', 'Beschleunigt auf Anforderung der GRA. Eine Bremsanforderung gibt es nicht.', 'Empfängt von der Funktionssteuerung', ['Beschleunigungsanforderung', 'GRA-Status']],
+  ['anzeige', 'Anzeige', 'Zeigt dem Fahrer im Tachoinstrument, was die GRA gerade tut.', 'Empfängt von der Funktionssteuerung', ['GRA-Status', 'Soll-Geschwindigkeit']],
+];
 
 // --- Anforderungen ----------------------------------------------------------------------------
 export const TYPES = {
@@ -42,7 +62,7 @@ export const TEXTE = {
   freigabeIds: ['HLFR-002', 'HLFR-003'],
   stoerungIds: ['HLRR-002', 'HLRR-005'],
   einschalten: 'GRA mit ON/OFF (Taste 1) einschalten',
-  signalHinweis: '* Datentyp ist eine Annahme der Simulation, die LLIR liegen noch nicht vor.',
+  signalHinweis: '* Datentyp ist eine Annahme der Simulation, das Dokument legt keinen fest.',
   beispielIds: 'HLFR-001 HLFR-006',
   tasten: { switchFn: 'ON/OFF', plus: 'v_soll+', minus: 'v_soll−', resume: 'Pause/Resume' },
   sollGeaendert: /Sollgeschwindigkeit ⇒/,
