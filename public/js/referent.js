@@ -1,7 +1,8 @@
 // Referentenansicht: zweites Fenster mit Notizen, nächster Folie und Uhr.
-// Der Folienstand kommt aus dem Hauptfenster (gleicher Browser), geblättert wird in beiden gemeinsam.
+// Ist das Hauptfenster offen (gleicher Browser), kommt der Folienstand von dort und beide blättern gemeinsam.
 import { $, indexRequirements, store, DATEN } from './ui.js';
 import { zeichneFolie, skaliere } from './folie.js';
+import { ladeFolien } from './folien-laden.js';
 import { dryRun } from './sim.js';
 import { SCENARIOS } from './variante.js';
 
@@ -12,21 +13,52 @@ store.config = cfg;
 for (const s of SCENARIOS) store.scenarioIds.set(s.id, dryRun(s).ids);
 
 const kanal = new BroadcastChannel('gra-folien');
-const gehe = (um) => kanal.postMessage({ typ: 'gehe', um });
+let liste = [];
+let i = 0;
 let start = null;
 
-kanal.onmessage = ({ data }) => {
-  if (data.typ !== 'stand' || !data.liste.length) return;
-  const { i, liste } = data;
+function zeige(neu) {
+  i = Math.max(0, Math.min(liste.length - 1, neu));
   zeichneFolie($('#r-jetzt'), liste[i], i + 1, liste.length);
   if (liste[i + 1]) zeichneFolie($('#r-danach'), liste[i + 1], i + 2, liste.length);
   else $('#r-danach').textContent = 'Ende der Präsentation';
   $('#r-notiz').textContent = liste[i].notizen || 'Keine Notizen zu dieser Folie.';
   $('#r-nr').textContent = `${i + 1} / ${liste.length}`;
+  $('#r-prev').disabled = i === 0;
+  $('#r-next').disabled = i === liste.length - 1;
+  $('#r-ende').href = `./#folien/${i + 1}`;
+  history.replaceState(null, '', `#${i + 1}`);
   start ??= Date.now();
+}
+
+/** Blättern geht auch ohne Hauptfenster; ist eines offen, blättert es mit */
+function gehe(um) {
+  if (!liste.length) return;
+  zeige(i + um);
+  kanal.postMessage({ typ: 'gehe', i });
+}
+
+kanal.onmessage = ({ data }) => {
+  if (data.typ === 'gehe' && liste.length) zeige(data.i); // weitere Referentenansicht
+  if (data.typ !== 'stand' || !data.liste.length) return;
+  liste = data.liste;
+  zeige(data.i);
 };
 kanal.postMessage({ typ: 'hallo' });
 
+// Manche Browser öffnen die Ansicht im selben Tab. Dann antwortet kein Hauptfenster, also selbst laden.
+const geladen = await ladeFolien();
+if (!liste.length) {
+  liste = geladen.liste;
+  zeige((parseInt(location.hash.slice(1), 10) || 1) - 1);
+}
+
+$('#r-ende').addEventListener('click', (e) => {
+  // Eigenes Fenster neben der Präsentation: nur schließen
+  if (!window.opener || window.opener.closed) return;
+  e.preventDefault();
+  window.close();
+});
 $('#r-prev').addEventListener('click', () => gehe(-1));
 $('#r-next').addEventListener('click', () => gehe(1));
 $('#r-reset').addEventListener('click', () => (start = Date.now()));
