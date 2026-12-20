@@ -193,7 +193,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "auto",
-      "notizen": ""
+      "notizen": "Eingänge auf Systemebene.\n– GRA-SYS-01/02: Vier Lenkradtasten; nur die Flanke 0 → 1 zählt, bei mehreren gleichzeitig gedrückten Tasten wird ignoriert.\n– GRA-SYS-03: Brems- und Kupplungspedal werden unabhängig ausgewertet.\n– GRA-SYS-04: v_ist kommt als uint16 in 1/256 km/h; gerundet wird nur bei der Übernahme als Sollwert.\n– GRA-SYS-05: Sollwert 0 bis 255 km/h, mit eigenem Merkmal für „kein Wert gespeichert“."
     },
     {
       "id": "sys-2",
@@ -238,7 +238,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "auto",
-      "notizen": ""
+      "notizen": "Jede Kachel ist eine Anforderung; leuchtet sie, wird sie von mindestens einem Szenario gezeigt.\n– Kurz auf Lücken hinweisen: Diese Anforderungen sind nur im Dokument, nicht in der Vorführung abgedeckt.\n– Überleitung zur Frage, welche Szenarien noch fehlen."
     },
     {
       "id": "ki",
