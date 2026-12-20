@@ -8,7 +8,7 @@ import { Review } from './review.js';
 import { RequirementsView } from './reqs.js';
 import { Folien } from './folien.js';
 import { Sound } from './sound.js';
-import { SCENARIOS, BUTTONS, SIGNAL, SOURCES, MODE, TEXTE, CHECKS, ANZEIGE_SIGNALE, TYP_V_IST, TYP_A_SOLL } from './variante.js';
+import { SCENARIOS, BUTTONS, SIGNAL, SOURCES, MODE, TEXTE, CHECKS, ANZEIGE_SIGNALE, TYP_V_IST, TYP_A_SOLL, REITER, DOKUMENT, KOMPONENTEN } from './variante.js';
 import { $, $$, esc, fmt, ridHtml, store, DATEN, indexRequirements, initTooltips, Fade } from './ui.js';
 
 const RECORD = new URLSearchParams(location.search).has('record');
@@ -124,6 +124,15 @@ async function main() {
 /** Feste Texte der Seite, die von der Variante abhängen */
 function beschrifte() {
   const setze = (id, text) => ($(id).textContent = text);
+  for (const [name, titel] of REITER) {
+    const a = $(`.tabs [data-view="${name}"]`);
+    a.firstChild.textContent = `${titel} `;
+    a.hidden = false;
+    a.parentElement.append(a); // Reihenfolge der Variante
+  }
+  $('#brand').href = `#${REITER[0][0]}`;
+  $('#live').hidden = !REITER.some(([name]) => name === 'review');
+  $('#komp-start').hidden = !KOMPONENTEN;
   setze('#start-untertitel', TEXTE.untertitel);
   setze('#req-titel', TEXTE.anforderungen);
   setze('#hud-mode', Object.values(MODE)[0]);
@@ -138,11 +147,11 @@ function beschrifte() {
 
 // ---------------------------------------------------------------------------------------
 function route() {
-  const [name, nr] = (location.hash || '#praesentation').slice(1).split('/');
-  view = ['praesentation', 'folien', 'simulator', 'anforderungen', 'review'].includes(name) ? name : 'praesentation';
+  const [name, nr] = location.hash.slice(1).split('/');
+  view = RECORD ? 'praesentation' : REITER.some(([r]) => r === name) ? name : REITER[0][0];
   for (const a of $$('.tabs a')) a.classList.toggle('on', a.dataset.view === view);
   $('#stage-view').hidden = !STAGE_VIEWS.has(view);
-  $('#stage-view').className = `stage-view ${view}`;
+  $('#stage-view').className = `stage-view ${view}${rundgang == null ? '' : ' rundgang'}`;
   document.body.dataset.view = view;
   $('#view-folien').hidden = view !== 'folien';
   if (view === 'folien') {
@@ -151,10 +160,12 @@ function route() {
   }
   $('#view-anforderungen').hidden = view !== 'anforderungen';
   $('#view-review').hidden = view !== 'review';
+  $('#view-dokument').hidden = view !== 'dokument';
+  if (view === 'dokument') zeigeDokument();
 
   if (view === 'simulator') {
     if (film.playing) togglePlay(false);
-    if (!simStarted) startFree(80);
+    if (!simStarted) KOMPONENTEN ? startRundgang() : startFree(80);
     setCaption(player.scenario && !player.done ? player.caption?.title : null, player.caption?.text);
   }
   if (view === 'praesentation') {
@@ -169,6 +180,12 @@ function route() {
     }
   }
   if (stage) stage.resize();
+}
+
+/** PDF im Betrachter des Browsers; kann er keine PDFs einbetten, erscheint der Link */
+function zeigeDokument() {
+  const host = $('#view-dokument');
+  if (!host.firstChild) host.innerHTML = `<object data="${DOKUMENT}" type="application/pdf" aria-label="Anforderungsdokument"><p>Dieser Browser zeigt PDFs nicht direkt an. <a href="${DOKUMENT}" target="_blank">Anforderungsdokument öffnen</a></p></object>`;
 }
 
 /** Ein Zeitschritt für Bühne, Simulation, Film und Anzeigen */
@@ -260,6 +277,7 @@ function bindSim() {
         addTicker(data);
         if (sim.t > 0 && (!quiet || view === 'simulator')) sound?.ereignis(data, sim.rolle);
         if (view === 'simulator') addLog(data);
+        if (data.kind === 'ignored') showNotice(data.text, 5000); // Rückmeldung, warum nichts passiert
         if (smView && TEXTE.sollGeaendert.test(data.text)) smView.pulseSelf(sim.mode);
         break;
       case 'caption':
@@ -404,6 +422,8 @@ function buildSimulator() {
   $('#gear-up').addEventListener('click', () => { takeOver(); sim.shift(sim.veh.gear + 1); });
   $('#gear-down').addEventListener('click', () => { takeOver(); sim.shift(sim.veh.gear - 1); });
 
+  if (KOMPONENTEN) buildRundgang();
+
   // Lenkradtasten direkt im 3D-Modell anklicken
   const canvas = stage.renderer.domElement;
   let picked = null;
@@ -439,6 +459,10 @@ function buildSimulator() {
     }
     if (view === 'folien') return $('dialog[open]') ? undefined : folien.taste(e);
     if (view !== 'simulator') return;
+    if (rundgang != null && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) {
+      e.preventDefault();
+      return zeigeKomponente(rundgang + (e.code === 'ArrowRight' ? 1 : -1));
+    }
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
       takeOver();
       sim.shift(sim.veh.gear + (e.code === 'ArrowRight' ? 1 : -1));
@@ -520,7 +544,69 @@ function applyFreeInputs() {
   if (!sim.driver) sim.input.gas = keyGas ? 1 : gasSlider;
 }
 
+// Rundgang: Systemkomponenten in der Röntgenansicht anklicken, die Signale laufen dabei live mit
+let rundgang = null; // Nummer der gezeigten Komponente, null = kein Rundgang
+function buildRundgang() {
+  $('#komp-wahl').innerHTML = KOMPONENTEN.map(([, name], i) => `<button data-komp="${i}">${esc(name)}</button>`).join('');
+  $('#komp-wahl').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b) zeigeKomponente(+b.dataset.komp);
+  });
+  $('#stage').addEventListener('click', (e) => {
+    const l = e.target.closest('.ecu-label');
+    if (l && rundgang != null) zeigeKomponente(KOMPONENTEN.findIndex(([k]) => k === l.dataset.ecu));
+  });
+  $('#komp-prev').addEventListener('click', () => zeigeKomponente(rundgang - 1));
+  $('#komp-next').addEventListener('click', () => zeigeKomponente(rundgang + 1));
+  $('#komp-ende').addEventListener('click', () => startFree(80));
+  $('#komp-start').addEventListener('click', startRundgang);
+}
+
+function startRundgang() {
+  simStarted = true;
+  player.scenario = null;
+  markScenario(null);
+  setCaption(null);
+  gasSlider = 0;
+  $('#gas').value = 0;
+  // Fahrt mit aktiver GRA, damit auf allen Leitungen etwas zu sehen ist
+  sim.reset({ kmh: 100, gear: 5 });
+  sim.setDriver(100);
+  sim.primeDriver();
+  sim.after(0.3, () => sim.press('switchFn'));
+  sim.after(0.9, () => {
+    sim.press('plus');
+    sim.setDriver(null);
+  });
+  stage.setCamera('system');
+  markCam('system');
+  $('#stage-view').classList.add('rundgang');
+  $('#komp').hidden = false;
+  zeigeKomponente(0);
+}
+
+function zeigeKomponente(i) {
+  if (!KOMPONENTEN[i]) return;
+  rundgang = i;
+  const [key, name, text, richtung, signale] = KOMPONENTEN[i];
+  stage.setHighlight(key);
+  $('#komp-text').innerHTML = `<h2>${esc(name)}</h2><p>${esc(text)}</p>` +
+    (signale.length ? `<p class="komp-signale">${esc(richtung)}: ${signale.map((s) => `<code>${esc(s)}</code>`).join(' ')}</p>` : '');
+  for (const b of $$('#komp-wahl button')) b.setAttribute('aria-pressed', +b.dataset.komp === i);
+  $('#komp-prev').disabled = i === 0;
+  $('#komp-next').disabled = i === KOMPONENTEN.length - 1;
+}
+
+function endeRundgang() {
+  if (rundgang == null) return;
+  rundgang = null;
+  stage.setHighlight(null);
+  $('#stage-view').classList.remove('rundgang');
+  $('#komp').hidden = true;
+}
+
 function startFree(kmh) {
+  endeRundgang();
   simStarted = true;
   player.scenario = null;
   sim.reset({ kmh, gear: kmh >= 90 ? 5 : kmh >= 45 ? 3 : 0 });
@@ -535,6 +621,7 @@ function startFree(kmh) {
 
 function playScenario(sc) {
   if (!sc) return;
+  endeRundgang();
   simStarted = true;
   player.load(sc);
   gasSlider = 0;
@@ -551,13 +638,13 @@ function markCam(name) {
 }
 
 let noticeTimer;
-function showNotice(text) {
+function showNotice(text, ms = 3500) {
   const n = $('#sim-notice');
   if (view !== 'simulator') return;
   n.textContent = text;
   n.hidden = false;
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => (n.hidden = true), 3500);
+  noticeTimer = setTimeout(() => (n.hidden = true), ms);
 }
 
 function addLog(ev) {

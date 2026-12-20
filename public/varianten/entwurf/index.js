@@ -14,6 +14,19 @@ export const ROLLE = { [MODE.AUS]: 'off', [MODE.BEREIT]: 'standby', [MODE.AKTIV]
 /** Höchste Motorbremse auf Wunsch der GRA (m/s²): a_soll darf negativ sein (GRA-SYS-09) */
 export const SCHUB = 1.5;
 
+// --- Aufbau der Seite ---------------------------------------------------------------------------
+/** Reiter in dieser Reihenfolge: [Ansicht, Beschriftung]. Der erste ist die Startseite. */
+export const REITER = [
+  ['praesentation', 'Präsentation'],
+  ['folien', 'Folien'],
+  ['simulator', 'Simulator'],
+  ['anforderungen', 'Anforderungen'],
+  ['review', 'Review'],
+];
+export const DOKUMENT = null; // PDF für die Ansicht „dokument“
+export const FOLIEN_STIL = 'buehne';
+export const KOMPONENTEN = null; // Rundgang durch die Systemkomponenten zu Beginn der Simulation
+
 // --- Anforderungen ----------------------------------------------------------------------------
 export const TYPES = {
   HL: ['High Level', 'Kundensicht: Was erwartet der Fahrer?'],

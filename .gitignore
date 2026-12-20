@@ -1,6 +1,7 @@
 # Abhängigkeiten und erzeugte Dateien (npm install && npm run build)
 node_modules/
 public/vendor/
+public/dokumente/
 # Video (≈ 134 MB, per npm run video erzeugbar; GitHub erlaubt max. 100 MB je Datei)
 public/media/*.mp4
 # Laufzeitdaten (Review-Rückmeldungen) und Aufnahme-Reste

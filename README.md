@@ -2,7 +2,7 @@
 
 Praktikum Softwaredesign · Geschwindigkeitsregelanlage (GRA) für ein Fahrzeug mit Schaltgetriebe.
 
-Die Webanwendung hat fünf Bereiche:
+Welche Bereiche als Reiter erscheinen, legt die Variante fest. `entwurf` zeigt alle fünf:
 
 | Bereich | Inhalt |
 | --- | --- |
@@ -11,6 +11,14 @@ Die Webanwendung hat fünf Bereiche:
 | **Simulator** | Selbst fahren: Lenkradtasten, Kupplung, Bremse, Gas und Gang. Zeigt live Zustand, Aktivierungsbedingung, alle Schnittstellensignale und welche Anforderung gerade wirkt |
 | **Anforderungen** | Alle Anforderungen der Variante mit Verknüpfungen per Klick, Szenario-Abdeckung je Anforderung |
 | **Review** | Rückmeldungen (Vollständigkeit / Überschneidung / Konflikt / Sonstiges) in Echtzeit, Zustimmung, Moderation, Export als Markdown-Protokoll, CSV oder JSON |
+
+`testat2` hat nach [docs/anweisungen_struktur_presentation.md](docs/anweisungen_struktur_presentation.md) drei Reiter:
+
+| Reiter | Inhalt |
+| --- | --- |
+| **Präsentation** | Schlichte Folien mit den Inhalten aus `docs/testat2_sw-design_presentation.md`. Ein Klick auf die Folie blättert weiter, mit animiertem Übergang; der Inhalt erscheint dabei auf einmal |
+| **Simulation** | Rundgang durch die Systemkomponenten, drei Fahrszenarien, freies Fahren |
+| **Anforderungsdokument** | `docs/Testat2_SW-Design.pdf` im PDF-Betrachter des Browsers |
 
 **Lokal vs. geteilt:** Die Simulation läuft nur im Browser jeder Person, Eingaben anderer wirken sich nicht auf die eigene Fahrt aus. Nur die Review-Rückmeldungen und die bearbeiteten Folien liegen auf dem Server. Dort werden alle Schreibzugriffe nacheinander abgearbeitet und atomar gespeichert. Deshalb können gleichzeitige Rückmeldungen sich nicht gegenseitig überschreiben.
 
@@ -26,13 +34,16 @@ Alles, was von den Anforderungen abhängt (Logik, Szenarien, Texte, Folien), lie
 Zweigen arbeitet, steht in [public/varianten/README.md](public/varianten/README.md).
 
 ```bash
-npm run build   # liest docs/Testat2_SW-Design.md neu ein und kopiert three.js / qrcode nach public/vendor
+npm run build   # liest docs/Testat2_SW-Design.md neu ein, kopiert das PDF und three.js / qrcode nach public/
 npm test        # prüft immer beide Varianten
 ```
 
 Ändert sich eine Anforderung inhaltlich, muss `gra-logic.js` der Variante angepasst werden. Nach einer Parameteränderung
 in `testat2` außerdem `PARAMS_CRC` (HLRR-007). Das Dokument der Gruppe enthält keine Verweise zwischen den Anforderungen;
 die Verknüpfungen in `testat2/zuordnung.json` sind eine Ergänzung dieser Präsentation.
+
+Nach einer Änderung an `docs/testat2_sw-design_presentation.md` die Folien in `testat2/folien.json` von Hand anpassen.
+`npm test` meldet, wenn die Überschriften nicht mehr übereinstimmen. Das PDF muss zum Markdown passen, es wird nicht daraus erzeugt.
 
 ## Ton
 
@@ -142,10 +153,10 @@ Variante `entwurf`:
 Variante `testat2`:
 
 - Ist `v_ist` ≥ `v_soll`, sendet die GRA 0 und das Fahrzeug rollt aus (HLFR-009 fordert nur Beschleunigung).
-- Beim Aktivieren wird `v_soll` auf ganze km/h gerundet. Datentypen (uint16, int8, uint8) sind angenommen, die LLIR fehlen noch.
+- Beim Aktivieren wird `v_soll` auf ganze km/h gerundet. Datentypen (uint16, int8, uint8) sind angenommen, das Dokument legt keine fest.
 - Ein Schritt über 30 oder 200 km/h hinaus endet auf der Grenze.
 - Verlässt `v_ist` in *ACTIVE* den Bereich 30–200 km/h, bleibt die GRA aktiv.
-- In *STANDBY* zeigt der Tacho die letzte Sollgeschwindigkeit weiter an, in *OFF* „– – –“.
+- Beim Pausieren und Ausschalten wird die Sollgeschwindigkeit verworfen. In *STANDBY* und *OFF* zeigt der Tacho „– – –“.
 - Taster wirken nur beim Drücken (0 → 1). Bei mehreren gleichzeitig gilt ON/OFF vor Pause/Resume vor `v_soll±`; `v_soll+` und `v_soll−` zusammen heben sich auf.
 - Ein Signalausfall wird im nächsten 10-ms-Zyklus erkannt. Solange er besteht, bleibt die GRA gesperrt.
 - Die Zeiten (HLPR) und die MTBF (HLRR-001) weist die Simulation nicht nach.

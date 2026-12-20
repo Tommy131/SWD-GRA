@@ -138,3 +138,22 @@ html:fullscreen .folien:not(.edit) .f-buehne { margin: 0; }
 .r-zeit > b { font-size: 26px; }
 .r-rechts h2 { margin: 0; font-size: 16px; color: var(--muted); }
 .r-notiz { flex: 1; overflow-y: auto; white-space: pre-wrap; font-size: 22px; line-height: 1.45; }
+
+/* Tabellen im Folientext */
+.f-tabelle { width: 100%; margin: 0 0 0.8em; border-collapse: collapse; font-size: 0.88em; }
+.f-tabelle :is(th, td) { padding: 0.35em 0.7em; text-align: left; border-bottom: 1px solid var(--line); }
+
+/* Schlichter Stil nach Art von reveal.js: ruhiger Hintergrund, große Schrift */
+.folie.schlicht { background: #191919; color: #fff; --line: #4a4a4a; --accent: #42affa; --muted: #a8a8a8; }
+.f-lage .folie.schlicht::before { content: none; }
+.schlicht h2 { font-size: 40px; }
+.schlicht.l-titel h2 { font-size: 56px; }
+.schlicht footer { justify-content: flex-end; }
+.schlicht footer > :first-child { display: none; }
+.schlicht.l-titel footer { display: none; }
+.schlicht code { color: inherit; padding: 0.05em 0.3em; border-radius: 4px; background: #2e2e2e; }
+.schlicht .rid { padding: 0; border: 0; background: none; color: var(--accent); }
+.schlicht .sm-edge { color: #9a9a9a; }
+.schlicht .sm text { fill: #e0e0e0; }
+.schlicht .sm .sm-ids { fill: #b0b0b0; }
+.schlicht .sm-node rect { fill: #262626; stroke: #9a9a9a; }

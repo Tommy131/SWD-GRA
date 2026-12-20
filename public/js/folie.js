@@ -2,7 +2,7 @@
 // Gemeinsam genutzt von der Folienansicht, den Miniaturen und der Referentenansicht.
 import { esc, ridHtml, store, TYPES } from './ui.js';
 import { StateMachineView } from './statemachine.js';
-import { SCENARIOS, ID_MUSTER } from './variante.js';
+import { SCENARIOS, ID_MUSTER, FOLIEN_STIL } from './variante.js';
 import { useCaseSvg } from './usecase.js';
 
 const B = 1280;
@@ -28,12 +28,28 @@ function auszeichnung(s) {
     .replace(ID_MUSTER, (id) => (store.byId.has(id) ? ridHtml(id) : id));
 }
 
-/** Kleines Markdown: „- “ und „1. “ Listen (zwei Leerzeichen = eingerückt), „## “ Überschrift, Absätze */
+/** Kleines Markdown: „- “ und „1. “ Listen (zwei Leerzeichen = eingerückt), „## “ Überschrift, | Tabellen |, Absätze */
 export function textHtml(src) {
   const out = [];
   let liste = null;
-  const zu = () => { if (liste) out.push(`</${liste}>`); liste = null; };
+  let tabelle = null;
+  const zu = () => {
+    if (liste) out.push(`</${liste}>`);
+    if (tabelle) {
+      const [kopf, ...rest] = tabelle;
+      const reihe = (zellen, t) => `<tr>${zellen.map((c) => `<${t}>${zeile(c)}</${t}>`).join('')}</tr>`;
+      out.push(`<table class="f-tabelle"><thead>${reihe(kopf, 'th')}</thead><tbody>${rest.map((r) => reihe(r, 'td')).join('')}</tbody></table>`);
+    }
+    liste = tabelle = null;
+  };
   for (const z of src.split('\n')) {
+    if (z.startsWith('|')) {
+      if (!tabelle) { zu(); tabelle = []; }
+      const zellen = z.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      if (!zellen.every((c) => /^:?-{3,}:?$/.test(c))) tabelle.push(zellen); // Trennzeile auslassen
+      continue;
+    }
+    if (tabelle) zu();
     const p = z.match(/^(\s*)(?:([-•])|\d+[.)])\s+(.*)$/);
     if (p) {
       const art = p[2] ? 'ul' : 'ol';
@@ -83,7 +99,7 @@ function inhaltHtml(f) {
  */
 export function zeichneFolie(host, f, nr, gesamt) {
   const el = document.createElement('div');
-  el.className = `folie l-${f.layout} v-${f.verhaeltnis} s-${f.schrift}`;
+  el.className = `folie ${FOLIEN_STIL} l-${f.layout} v-${f.verhaeltnis} s-${f.schrift}`;
   const textTeil = `<div class="f-teil f-text">${textHtml(f.text)}</div>`;
   const inhaltTeil = `<div class="f-teil f-inhalt i-${f.inhalt}">${['zwei', 'zweiR', 'gross'].includes(f.layout) ? inhaltHtml(f) : ''}</div>`;
   const teile = { titel: textTeil, text: textTeil, zwei: textTeil + inhaltTeil, zweiR: inhaltTeil + textTeil, gross: (f.text.trim() ? textTeil : '') + inhaltTeil }[f.layout];

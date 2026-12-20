@@ -4,7 +4,7 @@ import { $, $$, esc, DATEN } from './ui.js';
 import { zeichneFolie, skaliere } from './folie.js';
 import { uebergang, aufbau } from './folien-effekte.js';
 import { LAYOUTS, INHALTE, VERHAELTNISSE, SCHRIFT, UEBERGANG, AUFBAU, neueFolie, pruefeFolien } from './folien-modell.js';
-import { ENTWURF, TEXTE } from './variante.js';
+import { ENTWURF, TEXTE, FOLIEN_STIL } from './variante.js';
 
 export class Folien {
   /** @param ctx { review, onSzenario(id) } */
@@ -182,7 +182,7 @@ export class Folien {
     const { el, passt } = zeichneFolie(lage, this.folie, this.i + 1, this.liste.length);
     if (richtung) {
       if (alt) this.beende = uebergang(host, alt, lage, this.folie.uebergang, richtung, this.i);
-      if (this.folie.aufbau === 'auto') aufbau(el);
+      if (this.folie.aufbau !== 'aus') aufbau(el, this.folie.aufbau === 'gemeinsam');
     }
     $('#f-fortschritt').style.transform = `scaleX(${(this.i + 1) / this.liste.length})`;
     $('#f-voll').hidden = passt;
@@ -409,7 +409,9 @@ export class Folien {
 
     $('#folie-host').addEventListener('click', (e) => {
       const s = e.target.closest('[data-szenario]');
-      if (s) this.ctx.onSzenario(s.dataset.szenario);
+      if (s) return this.ctx.onSzenario(s.dataset.szenario);
+      // Schlichte Folien: ein Klick blättert weiter (nicht bei Links oder beim Markieren von Text)
+      if (FOLIEN_STIL === 'schlicht' && !this.bearbeiten && !e.target.closest('a, button') && !String(getSelection())) this.gehe(this.i + 1);
     });
     window.addEventListener('beforeunload', (e) => {
       if (this.offen && !localStorage.getItem(ENTWURF)) e.preventDefault();

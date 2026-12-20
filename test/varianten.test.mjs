@@ -31,6 +31,13 @@ for (const id of ['entwurf', 'testat2']) {
     assert.equal(V.USECASES.length, 8);
   });
 
+  test(`${id}: Reiter und Aufbau der Seite`, () => {
+    const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+    for (const [ansicht] of V.REITER) assert.ok(html.includes(`data-view="${ansicht}"`), ansicht);
+    assert.equal(V.REITER.some(([a]) => a === 'dokument'), !!V.DOKUMENT);
+    assert.ok(['buehne', 'schlicht'].includes(V.FOLIEN_STIL));
+  });
+
   test(`${id}: Folien verweisen nur auf Vorhandenes`, () => {
     for (const f of lies(id, 'folien.json').folien) {
       for (const x of `${f.titel} ${f.text} ${f.text2}`.match(V.ID_MUSTER) ?? []) assert.ok(ids.has(x), `${f.id}: ${x}`);
