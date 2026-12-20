@@ -8,6 +8,8 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/folien.css">
+<link rel="stylesheet" href="css/thema-hell.css">
+<script src="js/thema.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 <script type="module" src="js/app.js"></script>
 </head>
@@ -28,6 +30,7 @@
   <div class="top-right">
     <span class="live" id="live" title="Verbindung zum Review-Server">● offline</span>
     <span class="ton"><button class="icon-btn" id="btn-ton" aria-label="Ton">🔊</button><input type="range" id="ton-laut" min="0" max="100" aria-label="Lautstärke"></span>
+    <button class="icon-btn" id="btn-thema" title="Dunkles Thema" aria-label="Dunkles Thema">☾</button>
     <button class="icon-btn" id="btn-fullscreen" title="Vollbild (F)" aria-label="Vollbild">⛶</button>
   </div>
 </header>

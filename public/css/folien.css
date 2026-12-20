@@ -151,9 +151,51 @@ html:fullscreen .folien:not(.edit) .f-buehne { margin: 0; }
 .schlicht footer { justify-content: flex-end; }
 .schlicht footer > :first-child { display: none; }
 .schlicht.l-titel footer { display: none; }
-.schlicht code { color: inherit; padding: 0.05em 0.3em; border-radius: 4px; background: #2e2e2e; }
-.schlicht .rid { padding: 0; border: 0; background: none; color: var(--accent); }
 .schlicht .sm-edge { color: #9a9a9a; }
 .schlicht .sm text { fill: #e0e0e0; }
 .schlicht .sm .sm-ids { fill: #b0b0b0; }
 .schlicht .sm-node rect { fill: #262626; stroke: #9a9a9a; }
+
+/* Farbe im schlichten Stil: Themenzeile, Farbband, Marken für Zustände, Signale und Begriffe */
+.zst {
+  --z: var(--muted);
+  display: inline-block; padding: 0 0.4em; border-radius: 0.35em; vertical-align: 0.06em;
+  font: 700 0.8em/1.45 var(--mono); letter-spacing: 0.02em; color: var(--z);
+  background: color-mix(in srgb, var(--z) 14%, transparent); border: 1px solid color-mix(in srgb, var(--z) 45%, transparent);
+}
+.zst.OFF { --z: color-mix(in srgb, var(--off) 65%, var(--text)); }
+.zst.STANDBY { --z: var(--warn); }
+.zst.ACTIVE { --z: var(--active); }
+.schlicht .f-kopf { margin-bottom: 8px; font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.schlicht header::after { content: ''; display: block; width: 140px; height: 5px; margin-top: 16px; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--hlfr), var(--hlrr)); }
+.schlicht.l-titel header::after { width: 240px; margin: 26px auto 0; }
+.folie.schlicht.l-titel .f-rumpf { margin-top: 22px; font-weight: 600; color: var(--accent); }
+.schlicht b { color: var(--accent); }
+.schlicht li::marker { color: var(--accent); }
+.schlicht li.tief::marker { color: var(--muted); }
+.schlicht code { --cc: var(--hlpr); padding: 0.05em 0.35em; border-radius: 5px; font-weight: 600; color: var(--cc); background: color-mix(in srgb, var(--cc) 13%, transparent); }
+.schlicht h3 { padding-left: 0.5em; border-left: 4px solid currentColor; color: var(--cc, var(--accent)); }
+/* Zwei Spalten: links Eingänge (türkis), rechts Ausgänge (orange) */
+.schlicht.l-zwei .f-text { --cc: var(--hlpr); }
+.schlicht.l-zwei .f-inhalt.i-text { --cc: var(--c-ueberschneidung); }
+.schlicht.l-zwei .f-text code, .schlicht.l-zwei .f-inhalt.i-text code { --cc: inherit; }
+.schlicht.l-zwei :is(.f-text, .f-inhalt.i-text) b { color: var(--cc); }
+.schlicht .f-tabelle th { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.schlicht .f-tabelle tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.schlicht .f-tabelle :is(th, td):not(:first-child) { text-align: center; }
+.schlicht .f-tabelle td.leer { color: var(--muted); }
+.schlicht .f-tabelle td:first-child { font-weight: 600; }
+.schlicht ol { padding-left: 1.5em; }
+.schlicht code.var { --cc: var(--hlfr); }
+.pwert { margin-left: 0.3em; font: 600 0.8em var(--mono); color: var(--muted); white-space: nowrap; }
+/* Zustandsautomat: Zustände in ihren Farben */
+.folie.schlicht .sm-off rect { stroke: color-mix(in srgb, var(--off) 65%, var(--text)); fill: color-mix(in srgb, var(--off) 8%, transparent); }
+.folie.schlicht .sm-standby rect { stroke: var(--warn); fill: color-mix(in srgb, var(--warn) 8%, transparent); }
+.folie.schlicht .sm-active rect { stroke: var(--active); fill: color-mix(in srgb, var(--active) 8%, transparent); }
+.folie.schlicht .sm-standby .sm-label { fill: var(--warn); }
+.folie.schlicht .sm-active .sm-label { fill: var(--active); }
+/* Anforderungen als Karten in der Farbe ihrer Art */
+.f-req.SLR, .f-req.SYS { --c: var(--slr); } .f-req.HLFR, .f-req.HL { --c: var(--hlfr); } .f-req.HLPR { --c: var(--hlpr); }
+.f-req.HLIR, .f-req.LL { --c: var(--hlir); } .f-req.HLRR { --c: var(--hlrr); }
+.schlicht .f-reqs > div { padding: 0.55em 0.8em; border-radius: 10px; border-left: 5px solid var(--c); background: color-mix(in srgb, var(--c) 7%, transparent); }
+.schlicht .f-reqs .rid { font-size: 0.78em; }

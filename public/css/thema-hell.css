@@ -1,0 +1,78 @@
+/* Helles Thema für Vorträge bei Tageslicht. Aktiv mit <html data-thema="hell"> (js/thema.js).
+   Die 3D-Bühne mit ihren Glas-Einblendungen bleibt dunkel: Dort liegt helle Schrift über der Szene. */
+:root[data-thema="hell"] {
+  --bg: #f4f6f9;
+  --bg2: #e9eef3;
+  --panel: #ffffff;
+  --panel2: #eef2f6;
+  --line: #d3dbe4;
+  --text: #17212b;
+  --muted: #5a6878;
+  --accent: #0a6fb8;
+  --active: #12804a;
+  --standby: #17212b;
+  --off: #8794a2;
+  --warn: #a86a00;
+  --err: #c9362b;
+  --slr: #a86a00;
+  --hlfr: #6d3fd6;
+  --hlpr: #0b7f74;
+  --hlir: #0a6fb8;
+  --hlrr: #cc2f55;
+  --c-vollstaendigkeit: #0a6fb8;
+  --c-ueberschneidung: #b45f06;
+  --c-konflikt: #c9264b;
+  --c-sonstiges: #64748b;
+  color-scheme: light;
+}
+[data-thema="hell"] .stage-wrap {
+  --bg: #0a0e13; --bg2: #0f151c; --panel: #131b24; --panel2: #18222d; --line: #243140;
+  --text: #e6edf3; --muted: #8a98a8; --accent: #3ad1ff; --active: #35d07f; --standby: #e6edf3;
+  --off: #6b7785; --warn: #f5b942; --err: #ff5a4f;
+  --slr: #fbbf24; --hlfr: #a78bfa; --hlpr: #2dd4bf; --hlir: #38bdf8; --hlrr: #fb7185;
+  color: var(--text); color-scheme: dark;
+}
+
+/* Rahmen der Seite */
+[data-thema="hell"] .top { background: linear-gradient(180deg, #ffffff, #f1f4f8); }
+[data-thema="hell"] .logo { background: linear-gradient(135deg, #1a8fd6, #2a5fe0); color: #fff; }
+[data-thema="hell"] .btn.primary { color: #fff; }
+[data-thema="hell"] .stage-wrap .btn.primary { color: #00131c; }
+[data-thema="hell"] .tip { background: var(--panel); box-shadow: 0 10px 30px rgba(20, 35, 50, 0.18); }
+[data-thema="hell"] .dialog::backdrop { background: rgba(20, 30, 40, 0.35); }
+
+/* Seitenleiste des Simulators, Anforderungen */
+[data-thema="hell"] .local-note, [data-thema="hell"] .param-row { color: #3d4a58; }
+[data-thema="hell"] .scn.on { background: #e3f1fb; }
+[data-thema="hell"] .signals td { border-bottom-color: var(--line); }
+[data-thema="hell"] .req .scen { background: #e2f4ea; }
+
+/* Zustandsautomat (Seitenleiste und Folien) */
+[data-thema="hell"] .sm .sm-ids { fill: #7b8896; }
+[data-thema="hell"] .sm-edge { color: #9aa7b4; }
+[data-thema="hell"] .sm-node rect { stroke: #b9c4cf; }
+[data-thema="hell"] .sm-off.on rect { fill: #eef1f4; }
+[data-thema="hell"] .sm-standby.on rect { fill: #e6edf5; }
+[data-thema="hell"] .sm-active.on rect { fill: #e0f3e8; }
+[data-thema="hell"] .stage-wrap .sm .sm-ids { fill: #5f6f80; }
+[data-thema="hell"] .stage-wrap .sm-edge { color: #3b4b5c; }
+[data-thema="hell"] .stage-wrap .sm-node rect { stroke: #2f3d4c; }
+[data-thema="hell"] .stage-wrap .sm-off.on rect { fill: #1b232c; }
+[data-thema="hell"] .stage-wrap .sm-standby.on rect { fill: #202b36; }
+[data-thema="hell"] .stage-wrap .sm-active.on rect { fill: #10301f; }
+
+/* Folien */
+[data-thema="hell"] .folien { background: #dde3ea; }
+[data-thema="hell"] .folie { background: linear-gradient(160deg, #ffffff, #edf2f7); box-shadow: 0 2px 12px rgba(20, 35, 50, 0.12); }
+[data-thema="hell"] .f-lage .folie::before { opacity: 0.45; }
+[data-thema="hell"] .f-streifen { mix-blend-mode: multiply; }
+[data-thema="hell"] .l-titel .f-rumpf, [data-thema="hell"] .f-szen span { color: #3d4a58; }
+[data-thema="hell"] .uc-system { stroke: #b9c4cf; }
+[data-thema="hell"] .uc-linie { stroke: #8a97a5; }
+[data-thema="hell"] .f-voll { color: #fff; }
+
+/* Schlichter Stil (wie das weiße reveal.js-Thema) */
+[data-thema="hell"] .folie.schlicht { background: #fff; color: #222; --line: #d6d6d6; --accent: #2a76dd; --muted: #666; }
+[data-thema="hell"] .schlicht .sm-edge { color: #8a8a8a; }
+[data-thema="hell"] .schlicht .sm text { fill: #333; }
+[data-thema="hell"] .schlicht .sm .sm-ids { fill: #666; }

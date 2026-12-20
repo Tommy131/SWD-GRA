@@ -13,14 +13,14 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": ""
+      "notizen": "Begrüßung, Gruppe kurz vorstellen.\n– Thema: Anforderungen an die Funktionssteuerung einer Geschwindigkeitsregelanlage (GRA).\n– Ablauf nennen: Systemverständnis → Architektur und Funktionslogik → Anforderungen nach Art → Methodik und KI.\n– Hinweis: Im Reiter „Simulation“ kann man alles am Fahrzeug ausprobieren."
     },
     {
       "id": "systemverstaendnis",
       "layout": "text",
       "kopf": "",
       "titel": "Systemverständnis: Was soll entwickelt werden?",
-      "text": "- Auftragnehmer soll eine Geschwindigkeitsregelanlage (GRA) für ein Personenkraftfahrzeug entwickeln\n- Kernaufgabe der GRA: Geschwindigkeit des Fahrzeugs auf einen vom Fahrer gewünschten Wert einstellen und automatisch aufrechterhalten\n- Die Funktionssteuerung muss auf ein Fahrzeug mit manueller Schaltung ausgelegt sein\n- Innerhalb der Systemgrenze liegen Software (und Hardware) des Funktionssteuergeräts der GRA\n- Fahrzeugkomponenten außerhalb der Funktionssteuerung (wie Fahrzeug-Sensoren, Bedienelemente, ...) liegen außerhalb der Systemgrenze und müssen als Systemkontext berücksichtigt werden",
+      "text": "- Auftragnehmer soll eine **Geschwindigkeitsregelanlage (GRA)** für ein Personenkraftfahrzeug entwickeln\n- Kernaufgabe der GRA: Geschwindigkeit des Fahrzeugs auf einen vom Fahrer **gewünschten Wert** einstellen und **automatisch aufrechterhalten**\n- Die Funktionssteuerung muss auf ein Fahrzeug mit **manueller Schaltung** ausgelegt sein\n- Innerhalb der **Systemgrenze** liegen Software (und Hardware) des **Funktionssteuergeräts** der GRA\n- Fahrzeugkomponenten außerhalb der Funktionssteuerung (wie Fahrzeug-Sensoren, Bedienelemente, ...) liegen **außerhalb** der Systemgrenze und müssen als **Systemkontext** berücksichtigt werden",
       "inhalt": "text",
       "text2": "",
       "bild": "",
@@ -28,22 +28,22 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": ""
+      "notizen": "Kernaussage: Die GRA hält die vom Fahrer gewählte Geschwindigkeit automatisch.\n– Besonderheit: Fahrzeug mit Schaltgetriebe, deshalb spielt die Kupplung eine eigene Rolle.\n– Systemgrenze: Wir spezifizieren nur die Software des Funktionssteuergeräts.\n– Sensoren, Bedienelemente, Motor und Anzeige gehören zum Systemkontext: Wir legen fest, welche Signale wir von dort erwarten bzw. dorthin senden."
     },
     {
       "id": "architektur-1",
       "layout": "zwei",
       "kopf": "",
       "titel": "Architektur und Funktionslogik: Wie soll das System aufgebaut sein? (1)",
-      "text": "## Funktionssteuerung erhält von\n- Lenkrad\n  - `ON/OFF`\n  - `Sollgeschwindigkeit+`\n  - `Sollgeschwindigkeit−`\n  - `Pause/Resume`\n- Bremse\n  - `Bremspedal`\n  - `Ist-Geschwindigkeit`\n- Kupplung\n  - `Kupplungspedal`",
+      "text": "## Funktionssteuerung erhält von\n- **Lenkrad**\n  - `ON/OFF`\n  - `Sollgeschwindigkeit+`\n  - `Sollgeschwindigkeit−`\n  - `Pause/Resume`\n- **Bremse**\n  - `Bremspedal`\n  - `Ist-Geschwindigkeit`\n- **Kupplung**\n  - `Kupplungspedal`",
       "inhalt": "text",
-      "text2": "## Funktionssteuerung sendet an\n- Motor\n  - `Beschleunigungsanforderung`, keine (!) Bremsanforderung\n  - `GRA-Status`\n- Anzeige\n  - `GRA-Status`\n  - `Soll-Geschwindigkeit`",
+      "text2": "## Funktionssteuerung sendet an\n- **Motor**\n  - `Beschleunigungsanforderung`, **keine (!) Bremsanforderung**\n  - `GRA-Status`\n- **Anzeige**\n  - `GRA-Status`\n  - `Soll-Geschwindigkeit`",
       "bild": "",
       "verhaeltnis": "1-1",
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": "Im Reiter Simulation zeigt der Rundgang dieselben Komponenten im Fahrzeug."
+      "notizen": "Links die Eingänge, rechts die Ausgänge der Funktionssteuerung.\n– Vier Taster am Lenkrad: ON/OFF, Soll+, Soll−, Pause/Resume.\n– Vom Bremsen-Steuergerät kommen Bremspedal und Ist-Geschwindigkeit, vom Getriebe das Kupplungspedal.\n– Wichtig: An den Motor geht nur eine Beschleunigungsanforderung, keine Bremsanforderung. Die GRA bremst nicht aktiv.\n– Die Anzeige bekommt Status und Soll-Geschwindigkeit.\nIm Reiter Simulation zeigt der Rundgang dieselben Komponenten im Fahrzeug."
     },
     {
       "id": "architektur-2",
@@ -58,7 +58,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": ""
+      "notizen": "Drei Zustände: OFF, STANDBY, ACTIVE.\n– OFF → STANDBY mit dem ON/OFF-Taster; derselbe Taster schaltet aus jedem Zustand wieder aus.\n– STANDBY → ACTIVE mit Soll+, Soll− oder Pause/Resume, aber nur wenn die Aktivierungsbedingung erfüllt ist (nächste Folie).\n– ACTIVE → STANDBY durch Bremse, Kupplung oder Pause/Resume.\nDie Pfeile kurz mit dem Finger nachfahren, nicht jede Beschriftung vorlesen."
     },
     {
       "id": "architektur-3",
@@ -73,14 +73,14 @@
       "schrift": "s",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": ""
+      "notizen": "Dieselbe Logik als Tabelle: Zeile = Ereignis, Spalte = aktueller Zustand, Zelle = Folgezustand.\n– „–“ heißt: Das Ereignis wird in diesem Zustand ignoriert.\n– Sternchen: Aktivierung nur, wenn 30 km/h ≤ Geschwindigkeit ≤ 200 km/h und weder Bremse noch Kupplung betätigt sind.\n– Aus der Tabelle leiten wir die funktionalen Anforderungen direkt ab.\n– Live zeigen (optional): Szenario 2 in der Simulation, Aktivierung unter 30 km/h wird abgelehnt."
     },
     {
       "id": "architektur-4",
       "layout": "text",
       "kopf": "",
       "titel": "Architektur und Funktionslogik: Wie soll das System aufgebaut sein? (4)",
-      "text": "## Weitere Design-Entscheidungen\n- die GRA soll nur im Bereich von 30-200 km/h aktiviert sein können\n- die Sollgeschwindigkeit wird bei Pausierung und Abschaltung der GRA nicht zwischengespeichert\n  - bei Aktivierung der GRA wird stets die aktuelle Fahrtgeschwindigkeit übernommen\n- nach einem einmaligen Auskuppeln muss die GRA manuell wieder aktiviert werden\n- die Sollgeschwindigkeit kann nur mit einer einzigen festen Schrittweite inkrementiert bzw. dekrementiert werden",
+      "text": "## Weitere Design-Entscheidungen\n- die GRA soll nur im Bereich von **30–200 km/h** aktiviert sein können\n- die Sollgeschwindigkeit wird bei Pausierung und Abschaltung der GRA **nicht zwischengespeichert**\n  - bei Aktivierung der GRA wird stets die **aktuelle Fahrtgeschwindigkeit** übernommen\n- nach einem einmaligen Auskuppeln muss die GRA **manuell** wieder aktiviert werden\n- die Sollgeschwindigkeit kann nur mit einer **einzigen festen Schrittweite** inkrementiert bzw. dekrementiert werden",
       "inhalt": "text",
       "text2": "",
       "bild": "",
@@ -88,14 +88,14 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": ""
+      "notizen": "Bewusste Vereinfachungen, die wir in der Gruppe festgelegt haben:\n– Aktivierbar nur zwischen 30 und 200 km/h.\n– Kein Merken der Sollgeschwindigkeit: Bei jeder Aktivierung gilt die aktuelle Geschwindigkeit.\n– Nach dem Auskuppeln, z. B. beim Schalten, bleibt die GRA in STANDBY und muss vom Fahrer wieder aktiviert werden (Szenario 3).\n– Soll+ / Soll− ändern in einer festen Schrittweite von 5 km/h.\nBegründung, falls gefragt: einfacher, vorhersehbar für den Fahrer, leichter zu testen."
     },
     {
       "id": "funktional",
       "layout": "gross",
       "kopf": "",
       "titel": "Funktionale Anforderungen: Welche Funktionen muss die Software bereitstellen?",
-      "text": "- leiten sich aus der Zustandsübergangsmatrix und den weiteren Design-Entscheidungen ab\n- Bsp.:",
+      "text": "- leiten sich aus der **Zustandsübergangsmatrix** und den weiteren **Design-Entscheidungen** ab\n- Bsp.:",
       "inhalt": "ids",
       "text2": "HLFR-001 HLFR-003 HLFR-007 HLFR-010",
       "bild": "",
@@ -103,7 +103,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": ""
+      "notizen": "Funktionale Anforderungen beschreiben, WAS die Software tut. Sie folgen direkt aus der Zustandsübergangsmatrix.\n– HLFR-001: ON/OFF schaltet zwischen OFF und STANDBY bzw. aus.\n– HLFR-003: Pause/Resume aktiviert und übernimmt die aktuelle Geschwindigkeit als Soll.\n– HLFR-007: Soll+ erhöht in Schritten von V_STEP = 5 km/h innerhalb der Grenzen.\n– HLFR-010: Zustand und Sollgeschwindigkeit werden im Tacho angezeigt.\nVollständige Liste im Reiter „Anforderungsdokument“."
     },
     {
       "id": "leistung",
@@ -118,14 +118,14 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": ""
+      "notizen": "Leistungsanforderungen legen Zeitgrenzen fest. Die Werte stehen im Anhang A des Dokuments.\n– HLPR-001: Eingangsdaten innerhalb T_R = 10 ms einlesen.\n– HLPR-002: Ausgangsdaten innerhalb T_S = 10 ms senden.\n– HLPR-003: Status- und Sollwertänderungen innerhalb T_CAL = 100 ms verarbeiten.\nWarum Parameter statt fester Zahlen im Text: Werte lassen sich später anpassen, ohne die Anforderung umzuschreiben."
     },
     {
       "id": "schnittstellen",
       "layout": "gross",
       "kopf": "",
       "titel": "Schnittstellen-Anforderungen: Wie muss die Software mit ihrer Umgebung kommunizieren?",
-      "text": "- Spezifikation auf Basis von Funktionslogik und Systemkontext\n- Bsp.:",
+      "text": "- Spezifikation auf Basis von **Funktionslogik** und **Systemkontext**\n- Bsp.:",
       "inhalt": "ids",
       "text2": "HLIR-001 HLIR-004 HLIR-007 HLIR-012",
       "bild": "",
@@ -133,7 +133,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": ""
+      "notizen": "Schnittstellen-Anforderungen: Welches Signal kommt woher, welches geht wohin. Basis ist das Kontextbild von Folie 3.\n– HLIR-001: ON/OFF-Taster als Signal DT_Switch_Function.\n– HLIR-004: Pause/Resume-Taster als Signal DT_Resume.\n– HLIR-007: Kupplungspedal vom Getriebe-Steuergerät.\n– HLIR-012: Sollgeschwindigkeit v_soll an die Anzeige im Tacho.\nPro Signal genau eine Anforderung: So ist jede Schnittstelle einzeln prüfbar."
     },
     {
       "id": "zuverlaessig",
@@ -148,14 +148,14 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": ""
+      "notizen": "Zuverlässigkeit und Betriebssicherheit.\n– HLRR-001: Interne Fehler frühestens nach MTBF = 10 000 Betriebsstunden.\n– HLRR-002: Bei einem internen Fehler innerhalb T_FAULT = 100 ms in einen sicheren Zustand gehen und neu starten.\n– HLRR-003: Nach dem Neustart innerhalb T_BOOT = 500 ms wieder betriebsbereit.\n– HLRR-007: Nur mit integritätsgeschützten Parametersätzen arbeiten, damit z. B. Grenzwerte nicht unbemerkt verfälscht werden."
     },
     {
       "id": "methodik",
       "layout": "text",
       "kopf": "",
       "titel": "Methodik und KI-Nutzung: Wie sind wir vorgegangen?",
-      "text": "- Erarbeitung des Systemverständnisses und verschiedener Anforderungen in Einzelarbeit\n- Anschließende Festlegung der Architektur und Funktionslogik in einer Gruppendiskussion\n- Festlegung und Ausformulierung der Anforderungen innerhalb einer Gruppendiskussion\n- Nutzung von LLMs, um domänenspezifisches Wissen zu ergänzen\n  - Funktionsweise von Fahrzeugsteuergeräten besser verstehen\n  - geeignete Parameter-Werte erhalten\n- Unterstützung bei Erstellung der Animationen und Design der Präsentation",
+      "text": "- Erarbeitung des Systemverständnisses und verschiedener Anforderungen in **Einzelarbeit**\n- Anschließende Festlegung der **Architektur und Funktionslogik** in einer **Gruppendiskussion**\n- Festlegung und Ausformulierung der **Anforderungen** innerhalb einer **Gruppendiskussion**\n- Nutzung von **LLMs**, um domänenspezifisches Wissen zu ergänzen\n  - Funktionsweise von Fahrzeugsteuergeräten besser verstehen\n  - geeignete Parameter-Werte erhalten\n- Unterstützung bei Erstellung der **Animationen** und **Design** der Präsentation",
       "inhalt": "text",
       "text2": "",
       "bild": "",
@@ -163,7 +163,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": ""
+      "notizen": "Vorgehen in drei Schritten:\n1. Jede/r hat zuerst allein das System verstanden und Anforderungen gesammelt.\n2. Architektur und Funktionslogik haben wir gemeinsam diskutiert und festgelegt.\n3. Die Anforderungen haben wir gemeinsam ausformuliert.\nKI (LLMs): für Fachwissen über Steuergeräte und für sinnvolle Parameterwerte; außerdem Hilfe bei Animationen und Gestaltung der Präsentation. Die Entscheidungen haben wir selbst getroffen und geprüft.\nAbschluss: Dank, dann Fragen. Danach ggf. Szenarien in der Simulation zeigen."
     }
   ]
 }
