@@ -75,6 +75,22 @@ ADMIN_TOKEN=geheim npm start          # http://localhost:8080
 
 Unter Windows (PowerShell): `$env:ADMIN_TOKEN='geheim'; npm start`
 
+## Mit einem Befehl öffentlich (Cloudflare Tunnel)
+
+Für den Vortrag oder zum Teilen mit der Gruppe, ohne eigenen Server und ohne Cloudflare-Konto:
+
+```bash
+./tools/tunnel.sh                  # Linux, macOS
+```
+
+Unter Windows: Doppelklick auf `tools\tunnel.cmd` (oder `powershell -ExecutionPolicy Bypass -File tools\tunnel.ps1`).
+
+Das Skript installiert bei Bedarf die Abhängigkeiten, führt `npm run build` aus, lädt beim ersten Mal `cloudflared` aus den offiziellen Cloudflare-Releases nach `.tools/`, startet den Server nur lokal (`127.0.0.1`) und gibt eine zufällige Adresse `https://….trycloudflare.com` aus. Sie gilt, bis das Fenster mit Strg+C geschlossen wird; beim nächsten Start gibt es eine neue. Der Rechner muss so lange laufen.
+
+- Ohne `ADMIN_TOKEN` kann man öffentlich nur ansehen (empfohlen). Zum Speichern von Folien: `ADMIN_TOKEN=… ./tools/tunnel.sh` bzw. vorher `$env:ADMIN_TOKEN='…'` in PowerShell, mit einem nicht erratbaren Wert.
+- Anderer Port: `PORT=8090 ./tools/tunnel.sh` bzw. `tools\tunnel.ps1 -Port 8090`.
+- Es gelten die Folien aus `data/` dieses Rechners, falls dort welche gespeichert wurden.
+
 ## Auf dem Server
 
 Voraussetzung: Node.js ≥ 20. Laufzeit-Abhängigkeiten gibt es keine: `server.js` und `public/` genügen, sobald `npm run build` gelaufen ist.

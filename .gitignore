@@ -11,3 +11,5 @@ public/media/*.mp4
 .record-test/
 # Heruntergeladene Rohaufnahmen (nicht einchecken)
 /*.zip
+# Heruntergeladene Werkzeuge (cloudflared) und Tunnel-Log
+.tools/
