@@ -4,8 +4,8 @@
   "offenePunkte": [
     "HLFR-009: Gefordert wird nur Beschleunigung. Was soll geschehen, wenn v_ist über v_soll liegt, etwa bergab?",
     "Verlässt v_ist in ACTIVE den Bereich 30–200 km/h, ist keine Reaktion festgelegt. ACTIVATE_ALLOWED gilt nur beim Aktivieren.",
+    "HLFR-003: Was bewirkt PAUSE/RESUME in STANDBY, wenn noch keine Sollgeschwindigkeit gespeichert ist? Die Simulation ignoriert den Tastendruck.",
     "HLFR-007 / HLFR-008: Endet ein Schritt über die Grenze auf der Grenze (198 → 200 km/h) oder entfällt er?",
-    "HLFR-010: Welche Sollgeschwindigkeit zeigt der Tacho in STANDBY und OFF?",
     "HLRR-004: Nach welcher Zeit gilt ein Eingangssignal als ausgefallen?",
     "HLIR: Typen, Skalierung und Wertebereiche der Signale sind nicht festgelegt. HLRR-001 nennt MTBF_H, der Appendix MTBF."
   ]

@@ -49,31 +49,37 @@ export class Film {
       est: 7,
       enter: () => {
         this.ambient('orbit');
-        this.showCard(`<div class="inner"><div class="kicker">Praktikum Softwaredesign · Anforderungs-Review</div>
-          <h1>Geschwindigkeitsregelanlage</h1>
-          <p>Bedienung und Funktionssteuerung für ein Fahrzeug mit Schaltgetriebe</p>
+        // Variante darf Titelkarte, Aufgabe und Schluss selbst festlegen (FILM.titelKarte, FILM.aufgabe, FILM.schluss)
+        const t = FILM.titelKarte ?? { kicker: 'Praktikum Softwaredesign · Anforderungs-Review', titel: 'Geschwindigkeitsregelanlage', text: 'Bedienung und Funktionssteuerung für ein Fahrzeug mit Schaltgetriebe' };
+        this.showCard(`<div class="inner"><div class="kicker">${esc(t.kicker)}</div>
+          <h1>${esc(t.titel)}</h1>
+          <p>${esc(t.text)}</p>
           <div class="meta">${esc(store.config.gruppe || 'WiSe 2026/27')}</div></div>`);
       },
       beats: [[5.6, () => this.card.hide()]],
       dur: 7,
     });
 
+    const aufgabe = FILM.aufgabe ?? {
+      links: ['Bedienung über <b>vier Drucktaster</b> am Lenkrad', 'Aktivierungszustand und <b>Sollgeschwindigkeit</b> im Tacho',
+        'Die GRA muss <b>betriebssicher</b> sein', 'Ausgelegt für ein <b>Schaltfahrzeug</b> – Kupplung!'],
+      rechtsTitel: 'Anforderungen sollen …',
+      rechts: ['vollständig', 'überschneidungsfrei', 'konfliktfrei', 'eindeutig identifiziert sein'],
+    };
+    const nAufgabe = aufgabe.links.length + (aufgabe.rechts.length ? aufgabe.rechts.length + 1 : 0);
     ch.push({
-      title: 'Aufgabe',
+      title: aufgabe.titel ?? 'Aufgabe',
       est: 15,
       enter: () => {
         this.ambient('aussen');
-        this.showPanel(`<h2>Die Aufgabe</h2><div class="task">
-          <ul>
-            <li class="reveal">Bedienung über <b>vier Drucktaster</b> am Lenkrad</li>
-            <li class="reveal">Aktivierungszustand und <b>Sollgeschwindigkeit</b> im Tacho</li>
-            <li class="reveal">Die GRA muss <b>betriebssicher</b> sein</li>
-            <li class="reveal">Ausgelegt für ein <b>Schaltfahrzeug</b> – Kupplung!</li>
-          </ul>
-          <div><p class="reveal" style="margin:0 0 10px"><b>Anforderungen sollen …</b></p>
-          <ul><li class="reveal">vollständig</li><li class="reveal">überschneidungsfrei</li><li class="reveal">konfliktfrei</li><li class="reveal">eindeutig identifiziert sein</li></ul></div></div>`);
+        // Texte stammen aus der Variante (feste Zeichenketten mit <b>), nicht aus Eingaben
+        this.showPanel(`<h2>${esc(aufgabe.titel ?? 'Die Aufgabe')}</h2><div class="task">
+          <ul>${aufgabe.links.map((x) => `<li class="reveal">${x}</li>`).join('')}</ul>
+          ${aufgabe.rechts.length ? `<div><p class="reveal" style="margin:0 0 10px"><b>${esc(aufgabe.rechtsTitel)}</b></p>
+          <ul>${aufgabe.rechts.map((x) => `<li class="reveal">${x}</li>`).join('')}</ul></div>` : ''}</div>`);
       },
-      beats: [0.6, 2, 3.4, 4.8, 6.6, 7.6, 8.6, 9.6, 10.6].map((t, i) => [t, () => this.reveal(i)]).concat([[13.8, () => this.panel.hide()]]),
+      beats: (FILM.aufgabe ? Array.from({ length: nAufgabe }, (_, i) => 0.6 + i * (12 / nAufgabe)) : [0.6, 2, 3.4, 4.8, 6.6, 7.6, 8.6, 9.6, 10.6])
+        .map((t, i) => [t, () => this.reveal(i)]).concat([[13.8, () => this.panel.hide()]]),
       dur: 15,
     });
 
@@ -195,8 +201,13 @@ export class Film {
       dur: diskDur,
     });
 
+    const schluss = FILM.schluss ?? {
+      kapitel: 'Jetzt Sie: Review',
+      titel: 'Ihr Review ist gefragt',
+      text: 'Probieren Sie die GRA im Simulator selbst aus und kommentieren Sie jede Anforderung: <b>vollständig? überschneidungsfrei? konfliktfrei?</b>',
+    };
     ch.push({
-      title: 'Jetzt Sie: Review',
+      title: schluss.kapitel,
       est: 14,
       enter: () => {
         this.ambient('orbit');
@@ -210,8 +221,8 @@ export class Film {
           qrHtml = `<div class="qr">${qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true })}</div>`;
         }
         this.showPanel(`<div class="invite" style="${local ? 'grid-template-columns:1fr' : ''}">${qrHtml}
-          <div><h2>Ihr Review ist gefragt</h2>
-          <p>Probieren Sie die GRA im Simulator selbst aus und kommentieren Sie jede Anforderung: <b>vollständig? überschneidungsfrei? konfliktfrei?</b></p>
+          <div><h2>${esc(schluss.titel)}</h2>
+          <p>${schluss.text}</p>
           ${local ? '' : `<p class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</p>`}</div></div>`);
       },
       beats: [],
