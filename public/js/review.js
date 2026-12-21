@@ -25,7 +25,8 @@ export class Review {
     this.buildFilters();
     this.bindAdmin();
     this.connect();
-    if (this.token) this.checkAdmin(this.token);
+    // Erste Prüfung des gespeicherten Tokens; die Seite wartet darauf, bevor sie geschützte Reiter zeigt
+    this.bereit = this.token ? this.checkAdmin(this.token) : Promise.resolve(false);
   }
 
   // ---------------------------------------------------------------------------------
@@ -172,11 +173,7 @@ export class Review {
     const dlg = $('#admin-dialog');
     $('#admin-btn').addEventListener('click', () => {
       if (this.admin) {
-        this.admin = false;
-        this.token = '';
-        sessionStorage.removeItem('gra-admin');
-        $('#admin-btn').textContent = 'Moderation';
-        this.render();
+        this.abmelden();
         return;
       }
       this.login();
@@ -190,6 +187,15 @@ export class Review {
       }
       else $('#admin-msg').textContent = 'Token ungültig oder Moderation auf dem Server nicht aktiviert.';
     });
+  }
+
+  abmelden() {
+    this.admin = false;
+    this.token = '';
+    sessionStorage.removeItem('gra-admin');
+    $('#admin-btn').textContent = 'Moderation';
+    this.render();
+    this.onAdmin?.(false);
   }
 
   /** Anmeldedialog zeigen; danach() läuft nach erfolgreicher Anmeldung */
@@ -212,6 +218,7 @@ export class Review {
       $('#admin-btn').textContent = 'Moderation beenden';
     }
     this.render();
+    this.onAdmin?.(this.admin);
     return this.admin;
   }
 

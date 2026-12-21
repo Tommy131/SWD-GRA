@@ -16,6 +16,8 @@ export const SCHUB = 1.5;
 
 // --- Aufbau der Seite ---------------------------------------------------------------------------
 /** Reiter in dieser Reihenfolge: [Ansicht, Beschriftung]. Der erste ist die Startseite. */
+/** Reiter nur für das angemeldete Präsentationsteam (hier keine) */
+export const GESCHUETZT = [];
 export const REITER = [
   ['praesentation', 'Präsentation'],
   ['folien', 'Folien'],

@@ -155,7 +155,7 @@
       "layout": "text",
       "kopf": "",
       "titel": "Methodik und KI-Nutzung: Wie sind wir vorgegangen?",
-      "text": "- Erarbeitung des Systemverständnisses und verschiedener Anforderungen in **Einzelarbeit**\n- Anschließende Festlegung der **Architektur und Funktionslogik** in einer **Gruppendiskussion**\n- Festlegung und Ausformulierung der **Anforderungen** innerhalb einer **Gruppendiskussion**\n- Nutzung von **LLMs**, um domänenspezifisches Wissen zu ergänzen\n  - Funktionsweise von Fahrzeugsteuergeräten besser verstehen\n  - geeignete Parameter-Werte erhalten\n- Unterstützung bei Erstellung der **Animationen** und **Design** der Präsentation",
+      "text": "- Erarbeitung des Systemverständnisses und verschiedener Anforderungen in **Einzelarbeit**\n- Anschließende Festlegung der **Architektur und Funktionslogik** in einer **Gruppendiskussion**\n- Festlegung und Ausformulierung der **Anforderungen** innerhalb einer **Gruppendiskussion**\n- Nutzung von **LLMs**, um domänenspezifisches Wissen zu ergänzen\n  - Funktionsweise von Fahrzeugsteuergeräten besser verstehen\n  - geeignete Parameter-Werte erhalten\n- Unterstützung bei Erstellung der **Animationen** und **Design** der Präsentation\n\n> **Wichtig: Die Anforderungen selbst haben wir ohne KI erarbeitet** – sie sind vollständig das Ergebnis unserer Gruppendiskussionen.",
       "inhalt": "text",
       "text2": "",
       "bild": "",
@@ -163,7 +163,22 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": "Vorgehen in drei Schritten:\n1. Jede/r hat zuerst allein das System verstanden und Anforderungen gesammelt.\n2. Architektur und Funktionslogik haben wir gemeinsam diskutiert und festgelegt.\n3. Die Anforderungen haben wir gemeinsam ausformuliert.\nKI (LLMs): für Fachwissen über Steuergeräte und für sinnvolle Parameterwerte; außerdem Hilfe bei Animationen und Gestaltung der Präsentation. Die Entscheidungen haben wir selbst getroffen und geprüft.\nAbschluss: Dank, dann Fragen. Danach ggf. Szenarien in der Simulation zeigen."
+      "notizen": "Vorgehen in drei Schritten:\n1. Jede/r hat zuerst allein das System verstanden und Anforderungen gesammelt.\n2. Architektur und Funktionslogik haben wir gemeinsam diskutiert und festgelegt.\n3. Die Anforderungen haben wir gemeinsam ausformuliert.\nKI (LLMs): für Fachwissen über Steuergeräte und für sinnvolle Parameterwerte; außerdem Hilfe bei Animationen und Gestaltung der Präsentation. Die Entscheidungen haben wir selbst getroffen und geprüft.\nBetonen: Die Anforderungen selbst haben wir ohne KI gemacht – sie stammen komplett aus unseren gemeinsamen Diskussionen. KI hat nur Wissen und Werte ergänzt und bei der Präsentation geholfen.\nÜberleitung: Auf der nächsten Folie startet die automatische Vorführung."
+    },
+    {
+      "id": "vorfuehrung",
+      "layout": "gross",
+      "kopf": "",
+      "titel": "Vorführung: Die GRA in Aktion",
+      "text": "- 3D-Simulation der Funktionssteuerung mit den drei Szenarien\n- Zum Schluss: QR-Codes zur Präsentation und zum Quellcode",
+      "inhalt": "vorfuehrung",
+      "text2": "",
+      "bild": "",
+      "verhaeltnis": "1-1",
+      "schrift": "m",
+      "uebergang": "auto",
+      "aufbau": "gemeinsam",
+      "notizen": "Auf den Knopf klicken: Die automatische Vorführung startet von vorn (ca. 5 Minuten).\nWährend sie läuft, kurz kommentieren; Leertaste pausiert, ← / → springen zwischen Kapiteln.\nAm Ende: Dank, Fragen, auf die QR-Codes hinweisen."
     }
   ]
 }

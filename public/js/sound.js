@@ -198,8 +198,9 @@ export class Sound {
    * Je Bild aufrufen.
    * @param spielt  Ansicht sichtbar und nicht pausiert
    * @param leise   erklärendes Kapitel: Fahrgeräusch zurücknehmen
+   * @param pegel   0…1, langsames Ausblenden am Schluss der Vorführung
    */
-  update(spielt, sim, kamera, leise) {
+  update(spielt, sim, kamera, leise, pegel = 1) {
     if (!spielt || !this.an) return this.stumm();
     this.gewollt = true;
     const c = this.ctx;
@@ -261,6 +262,6 @@ export class Sound {
     zu(this.karosserie.frequency, innen ? 1500 : 7000, 0.25);
     zu(this.kabine.gain, innen ? 4 : 0, 0.25);
     zu(this.hall.gain, innen ? 0.22 : 0.05, 0.25);
-    zu(this.haupt.gain, this.laut * (leise ? 0.45 : 1), 0.15);
+    zu(this.haupt.gain, this.laut * (leise ? 0.45 : 1) * pegel, pegel < 1 ? 0.5 : 0.15);
   }
 }

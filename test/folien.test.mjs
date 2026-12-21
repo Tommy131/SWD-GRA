@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pruefeFolien } from '../public/js/folien-modell.js';
-import { ID } from '../public/js/variante.js';
+import { ID, GESCHUETZT } from '../public/js/variante.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const standard = JSON.parse(readFileSync(join(root, 'public/varianten', ID, 'folien.json'), 'utf8')).folien;
@@ -40,8 +40,20 @@ test('Prüfung: unbekannte Werte werden ersetzt, fremde Bildquellen abgelehnt', 
   assert.throws(() => pruefeFolien([]));
 });
 
+// Lesen ohne Token: bei geschütztem Reiter gesperrt, sonst offen
+const lesend = (GESCHUETZT ?? []).includes('folien') ? 'test-token' : null;
+
+test('lesen: geschützte Folien nur mit Token, auch nicht als Datei', async () => {
+  if (!lesend) return;
+  assert.equal((await call('GET', null, null)).status, 401);
+  assert.equal((await call('GET', null, 'falsch')).status, 401);
+  assert.equal((await call('GET')).status, 200);
+  const datei = await fetch(base.replace('/api/folien', `/varianten/${ID}/folien.json`));
+  assert.equal(datei.status, 404);
+});
+
 test('speichern: nur mit Token, mit Konflikterkennung, zurücksetzbar', async () => {
-  const start = await call('GET', null, null);
+  const start = await call('GET', null, lesend);
   assert.equal(start.rev, 0);
   const folien = [{ ...standard[0], titel: 'Geändert' }];
   assert.equal((await call('PUT', { rev: 0, folien }, null)).status, 401);
@@ -50,11 +62,11 @@ test('speichern: nur mit Token, mit Konflikterkennung, zurücksetzbar', async ()
 
   const r = await call('PUT', { rev: 0, folien });
   assert.equal(r.status, 200);
-  assert.equal((await call('GET', null, null)).folien[0].titel, 'Geändert');
+  assert.equal((await call('GET', null, lesend)).folien[0].titel, 'Geändert');
   assert.equal((await call('PUT', { rev: 0, folien })).status, 409, 'veralteter Stand überschreibt nichts');
 
   assert.equal((await call('DELETE', { rev: r.rev })).status, 200);
-  assert.equal((await call('GET', null, null)).folien.length, standard.length);
+  assert.equal((await call('GET', null, lesend)).folien.length, standard.length);
   assert.ok(existsSync(join(dir, `folien-${ID}.json.bak`)));
 });
 

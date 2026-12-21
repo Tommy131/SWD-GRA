@@ -2,12 +2,26 @@
 // Gemeinsam genutzt von der Folienansicht und der Referentenansicht.
 import { DATEN } from './ui.js';
 import { pruefeFolien } from './folien-modell.js';
-import { ENTWURF } from './variante.js';
+import { ENTWURF, GESCHUETZT } from './variante.js';
+
+/** Token des Präsentationsteams aus diesem Tab (siehe Review.checkAdmin) */
+const kopf = () => {
+  const t = sessionStorage.getItem('gra-admin');
+  return t ? { Authorization: `Bearer ${t}` } : {};
+};
+
+/** Fehler, wenn die Folien nur nach Anmeldung zu sehen sind */
+export class Gesperrt extends Error {}
 
 export async function holeFolien() {
-  const r = await fetch('api/folien').catch(() => null);
+  // Ohne Anmeldung gar nicht erst fragen, wenn der Reiter geschützt ist
+  if ((GESCHUETZT ?? []).includes('folien') && !sessionStorage.getItem('gra-admin')) throw new Gesperrt('Folien nur nach Anmeldung');
+  const r = await fetch('api/folien', { headers: kopf() }).catch(() => null);
   if (r?.ok) return r.json();
-  return { rev: 0, ...(await (await fetch(`${DATEN}/folien.json`)).json()) };
+  if (r?.status === 401) throw new Gesperrt('Folien nur nach Anmeldung');
+  const v = await fetch(`${DATEN}/folien.json`);
+  if (!v.ok) throw new Gesperrt('Folien nicht verfügbar');
+  return { rev: 0, ...(await v.json()) };
 }
 
 /** @returns { rev, liste, entwurf } – entwurf = true, wenn die Folien aus dem Entwurf stammen */

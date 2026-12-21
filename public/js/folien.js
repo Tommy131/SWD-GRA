@@ -1,14 +1,14 @@
 // Folienansicht: von Hand blättern, im Browser bearbeiten, Referentenansicht steuern.
 // Änderungen liegen zuerst als Entwurf in diesem Browser; „Speichern“ stellt sie für alle bereit.
 import { $, $$, esc } from './ui.js';
-import { holeFolien, ladeFolien } from './folien-laden.js';
+import { holeFolien, ladeFolien, Gesperrt } from './folien-laden.js';
 import { zeichneFolie, skaliere } from './folie.js';
 import { uebergang, aufbau } from './folien-effekte.js';
 import { LAYOUTS, INHALTE, VERHAELTNISSE, SCHRIFT, UEBERGANG, AUFBAU, neueFolie, pruefeFolien } from './folien-modell.js';
 import { ENTWURF, TEXTE, FOLIEN_STIL } from './variante.js';
 
 export class Folien {
-  /** @param ctx { review, onSzenario(id) } */
+  /** @param ctx { review, onSzenario(id), onVorfuehrung() } */
   constructor(ctx) {
     this.ctx = ctx;
     this.liste = [];
@@ -32,6 +32,12 @@ export class Folien {
     this.bereit = this.lade();
   }
 
+  /** Nach der Anmeldung: Folien (erneut) vom Server holen */
+  neuLaden() {
+    this.bereit = this.lade();
+    return this.bereit;
+  }
+
   get folie() {
     return this.liste[this.i];
   }
@@ -40,7 +46,14 @@ export class Folien {
   // Laden und Speichern
   async lade({ entwurf = true } = {}) {
     if (!entwurf) localStorage.removeItem(ENTWURF);
-    const d = await ladeFolien();
+    let d;
+    try {
+      d = await ladeFolien();
+    } catch (e) {
+      if (!(e instanceof Gesperrt)) throw e;
+      this.liste = [];
+      return; // erst nach der Anmeldung (neuLaden)
+    }
     this.rev = d.rev;
     this.liste = d.liste;
     this.setOffen(d.entwurf);
@@ -399,6 +412,7 @@ export class Folien {
     $('#folie-host').addEventListener('click', (e) => {
       const s = e.target.closest('[data-szenario]');
       if (s) return this.ctx.onSzenario(s.dataset.szenario);
+      if (e.target.closest('[data-vorfuehrung]')) return this.ctx.onVorfuehrung?.();
       // Schlichte Folien: ein Klick blättert weiter (nicht bei Links oder beim Markieren von Text)
       if (FOLIEN_STIL === 'schlicht' && !this.bearbeiten && !e.target.closest('a, button') && !String(getSelection())) this.gehe(this.i + 1);
     });

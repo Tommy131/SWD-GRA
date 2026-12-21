@@ -3,7 +3,8 @@
 // Bild für Bild aufnehmen (tools/record-video.mjs).
 import { SCENARIOS, FILM, MODE, SM_NODES } from './variante.js';
 import { StateMachineView } from './statemachine.js';
-import { $, esc, ridHtml, store, Fade, TYPES } from './ui.js';
+import { $, esc, ridHtml, store, Fade, TYPES, REPO_URL, GITHUB_SVG } from './ui.js';
+import { Feuerwerk } from './feuerwerk.js';
 import qrcode from '../vendor/qrcode/qrcode.mjs';
 
 const ECU_STEPS = [
@@ -28,6 +29,8 @@ export class Film {
     this.panel = new Fade(this.panelEl, 0.5);
     this.coverage = new Set();
     this.chapters = this.buildChapters();
+    const fw = $('#feuerwerk');
+    this.feuerwerk = fw ? new Feuerwerk(fw) : { start() {}, stop() {} };
     this.index = -1;
     this.playing = false;
     this.done = false;
@@ -206,27 +209,41 @@ export class Film {
       titel: 'Ihr Review ist gefragt',
       text: 'Probieren Sie die GRA im Simulator selbst aus und kommentieren Sie jede Anforderung: <b>vollständig? überschneidungsfrei? konfliktfrei?</b>',
     };
+    const qrSvg = (text, stufe = 'M') => {
+      const qr = qrcode(0, stufe);
+      qr.addData(text);
+      qr.make();
+      return qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+    };
+    // Zeitplan des Schlusses (Sekunden ab Kapitelbeginn)
+    const NACHT = 9; // Übergang zum Sternenhimmel beginnt, Motorgeräusch blendet aus
+    const STILL = NACHT + 6; // Szene ganz verdeckt: Fahrt anhalten, Feuerwerk beginnt
     ch.push({
       title: schluss.kapitel,
-      est: 14,
+      est: STILL + 4,
+      ausklang: true,
       enter: () => {
         this.ambient('orbit');
-        const url = store.config.publicUrl || location.origin + location.pathname;
-        const local = /^https?:\/\/(localhost|127\.|\[::1\])/.test(url);
-        let qrHtml = '';
-        if (!local) {
-          const qr = qrcode(0, 'M');
-          qr.addData(url.replace(/#.*$/, '') + '#simulator');
-          qr.make();
-          qrHtml = `<div class="qr">${qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true })}</div>`;
-        }
-        this.showPanel(`<div class="invite" style="${local ? 'grid-template-columns:1fr' : ''}">${qrHtml}
-          <div><h2>${esc(schluss.titel)}</h2>
-          <p>${schluss.text}</p>
-          ${local ? '' : `<p class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</p>`}</div></div>`);
       },
-      beats: [],
-      dur: 14,
+      beats: [
+        [2.4, () => {
+          const url = (store.config.publicUrl || location.origin + location.pathname).replace(/#.*$/, '');
+          const kurz = (u) => esc(u.replace(/^https?:\/\//, '').replace(/\/$/, ''));
+          // Fehlerkorrektur H beim Repository-Code: Das GitHub-Zeichen in der Mitte verdeckt einen Teil
+          this.showPanel(`<div class="invite ausklang-karte"><div><h2>${esc(schluss.titel)}</h2><p>${schluss.text}</p></div>
+            <div class="qr-reihe">
+              <figure class="qr-karte"><div class="qr">${qrSvg(url)}</div><figcaption>Zur Website<br><span>${kurz(url)}</span></figcaption></figure>
+              <figure class="qr-karte"><div class="qr">${qrSvg(REPO_URL, 'H')}<span class="qr-logo">${GITHUB_SVG}</span></div><figcaption>Quellcode auf GitHub<br><span>${kurz(REPO_URL)}</span></figcaption></figure>
+            </div></div>`);
+        }],
+        [NACHT, () => $('#stage-view')?.classList.add('nacht-an')],
+        [STILL, () => {
+          this.szeneAus = true;
+          this.feuerwerk.start();
+        }],
+      ],
+      dur: STILL + 4,
+      tonAus: [NACHT, STILL],
     });
     return ch;
   }
@@ -271,6 +288,30 @@ export class Film {
   }
 
   // ---------------------------------------------------------------------------------
+  /** Läuft die Szene (Fahrzeug, Kamera, Ton)? Im Schlusskapitel auch nach dem Ende, bis der Sternenhimmel sie verdeckt. */
+  get szeneLaeuft() {
+    return !this.szeneAus && (this.playing || (this.done && this.ausklang));
+  }
+
+  /** Lautstärkefaktor 0…1: Im Schlusskapitel blendet das Motorgeräusch langsam aus */
+  get tonPegel() {
+    const c = this.chapters[this.index];
+    if (!this.ausklang || !c?.tonAus) return 1;
+    const [von, bis] = c.tonAus;
+    return Math.max(0, Math.min(1, 1 - (this.t - von) / (bis - von)));
+  }
+
+  setAusklang(an) {
+    this.ausklang = an;
+    this.szeneAus = false;
+    const v = $('#stage-view');
+    v?.classList.toggle('ausklang', an);
+    if (!an) {
+      v?.classList.remove('nacht-an');
+      this.feuerwerk?.stop();
+    }
+  }
+
   start(i = 0) {
     this.done = false;
     this.playing = true;
@@ -285,6 +326,11 @@ export class Film {
       this.playing = false;
       return;
     }
+    // Nach dem Ende ein Kapitel gewählt: wieder abspielen, sonst bleiben Szene und Einblendungen stehen
+    if (this.done) {
+      this.done = false;
+      this.playing = true;
+    }
     this.index = Math.max(0, i);
     const c = this.chapters[this.index];
     this.t = 0;
@@ -294,6 +340,7 @@ export class Film {
     this.caption(null);
     this.ctx.stage.setHighlight(null);
     if (c.scenario) this.ambientOn = false;
+    this.setAusklang(!!c.ausklang);
     c.enter();
     this.chapterEl.innerHTML = `Kapitel ${this.index + 1} / ${this.chapters.length}<b>${esc(c.title)}</b>`;
     this.ctx.onChapter?.(this.index);

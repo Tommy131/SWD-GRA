@@ -26,6 +26,8 @@ const DATA_FILE = join(DATA_DIR, `feedback-${VARIANTE.ID}.json`);
 const FOLIEN_FILE = join(DATA_DIR, `folien-${VARIANTE.ID}.json`);
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? '';
 const PUBLIC_URL = process.env.PUBLIC_URL ?? '';
+// Folien nur für das Präsentationsteam, wenn die Variante den Reiter schützt
+const FOLIEN_GESCHUETZT = (VARIANTE.GESCHUETZT ?? []).includes('folien');
 
 export const KATEGORIEN = {
   vollstaendigkeit: 'Vollständigkeit',
@@ -296,9 +298,12 @@ async function api(req, res, url) {
     });
   }
 
-  // /api/folien – lesen dürfen alle, speichern und zurücksetzen nur das Präsentationsteam
+  // /api/folien – lesen dürfen alle (bei geschütztem Reiter nur das Präsentationsteam), speichern und zurücksetzen nur das Team
   if (parts[1] === 'folien' && parts.length === 2) {
-    if (method === 'GET') return send(res, 200, await ladeFolien());
+    if (method === 'GET') {
+      if (FOLIEN_GESCHUETZT && !isAdmin(req)) throw httpError(401, 'Nur für das Präsentationsteam');
+      return send(res, 200, await ladeFolien());
+    }
     if (method !== 'PUT' && method !== 'DELETE') throw httpError(405, 'Methode nicht erlaubt');
     if (!isAdmin(req)) throw httpError(401, 'Nur für das Präsentationsteam');
     const b = await readJson(req, MAX_BYTES);
@@ -416,6 +421,8 @@ async function computeCsp() {
 async function serveStatic(req, res, url) {
   let path = decodeURIComponent(url.pathname);
   if (path.endsWith('/')) path += 'index.html';
+  // Geschützte Folien nicht als Datei ausliefern (nur über /api/folien mit Token)
+  if (FOLIEN_GESCHUETZT && path === `/varianten/${VARIANTE.ID}/folien.json`) throw httpError(404, 'Nicht gefunden');
   const file = normalize(join(PUBLIC, path));
   if (!file.startsWith(PUBLIC)) throw httpError(403, 'Verboten');
   let info;

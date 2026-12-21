@@ -47,10 +47,12 @@ kanal.onmessage = ({ data }) => {
 kanal.postMessage({ typ: 'hallo' });
 
 // Manche Browser öffnen die Ansicht im selben Tab. Dann antwortet kein Hauptfenster, also selbst laden.
-const geladen = await ladeFolien();
-if (!liste.length) {
+const geladen = await ladeFolien().catch(() => null);
+if (!liste.length && geladen) {
   liste = geladen.liste;
   zeige((parseInt(location.hash.slice(1), 10) || 1) - 1);
+} else if (!liste.length) {
+  $('#r-notiz').textContent = 'Die Folien sind nur für das Präsentationsteam. Bitte in der Präsentation mit 🔒 anmelden und die Referentenansicht von dort öffnen.';
 }
 
 $('#r-ende').addEventListener('click', (e) => {
