@@ -22,6 +22,7 @@ let film = null;
 let folien = null;
 let view = null;
 let quiet = false;
+let simAngehalten = false; // Pause-Knopf im Simulator: Fahrzeug, Szenario und Logik stehen
 let filmStarted = false;
 
 // ---------------------------------------------------------------------------------------
@@ -114,7 +115,7 @@ async function main() {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (STAGE_VIEWS.has(view) && !document.hidden) tick(dt);
-      sound.update(!document.hidden && (view === 'simulator' || (view === 'praesentation' && film.playing)), sim, stage.cameraName, quiet && view === 'praesentation');
+      sound.update(!document.hidden && ((view === 'simulator' && !simAngehalten) || (view === 'praesentation' && film.playing)), sim, stage.cameraName, quiet && view === 'praesentation');
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -197,13 +198,14 @@ function tick(dt) {
     }
     film.update(film.playing ? dt : 0);
     if (filmStarted) updateFilmProgress();
-  } else {
+  } else if (!simAngehalten) {
     if (!player.scenario || player.done) applyFreeInputs();
     sim.update(dt);
     player.update();
   }
   captionFade.update(dt);
-  stage.update(film.playing || view !== 'praesentation' || !filmStarted ? dt : 0, sim);
+  const laeuft = view === 'praesentation' ? film.playing || !filmStarted : !simAngehalten;
+  stage.update(laeuft ? dt : 0, sim);
   stage.render();
   updateTicker();
   hudTimer -= dt;
@@ -469,6 +471,7 @@ function buildSimulator() {
       e.preventDefault();
       return;
     }
+    if (e.code === 'KeyP') { e.preventDefault(); return simPause(); }
     const k = KEYS[e.code];
     if (!k) return;
     e.preventDefault();
@@ -496,6 +499,17 @@ function buildSimulator() {
     $$('.key.down').forEach((x) => x.classList.remove('down'));
   });
   $('#btn-fullscreen').addEventListener('click', toggleFullscreen);
+  $('#sim-pause').addEventListener('click', () => simPause());
+}
+
+/** Simulation anhalten oder weiterlaufen lassen (Knopf „Pause“ oder Taste P) */
+function simPause(an = !simAngehalten) {
+  simAngehalten = an;
+  const b = $('#sim-pause');
+  b.setAttribute('aria-pressed', String(an));
+  b.classList.toggle('down', an);
+  b.querySelector('b').textContent = an ? '▶ Weiter' : '⏸ Pause';
+  showNotice(an ? 'Simulation angehalten – Weiter mit ▶ oder P' : 'Simulation läuft weiter', an ? 600000 : 1500);
 }
 
 function buildSound() {
@@ -606,6 +620,7 @@ function endeRundgang() {
 }
 
 function startFree(kmh) {
+  if (simAngehalten) simPause(false);
   endeRundgang();
   simStarted = true;
   player.scenario = null;
@@ -622,6 +637,7 @@ function startFree(kmh) {
 function playScenario(sc) {
   if (!sc) return;
   endeRundgang();
+  if (simAngehalten) simPause(false);
   simStarted = true;
   player.load(sc);
   gasSlider = 0;

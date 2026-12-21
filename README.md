@@ -172,8 +172,9 @@ Variante `testat2`:
 - Beim Aktivieren wird `v_soll` auf ganze km/h gerundet. Datentypen (uint16, int8, uint8) sind angenommen, das Dokument legt keine fest.
 - Ein Schritt über 30 oder 200 km/h hinaus endet auf der Grenze.
 - Verlässt `v_ist` in *ACTIVE* den Bereich 30–200 km/h, bleibt die GRA aktiv.
-- Beim Pausieren und Ausschalten wird die Sollgeschwindigkeit verworfen. In *STANDBY* und *OFF* zeigt der Tacho „– – –“.
-- Taster wirken nur beim Drücken (0 → 1). Bei mehreren gleichzeitig gilt ON/OFF vor Pause/Resume vor `v_soll±`; `v_soll+` und `v_soll−` zusammen heben sich auf.
+- Beim Pausieren bleibt die Sollgeschwindigkeit gespeichert und wird in *STANDBY* angezeigt; beim Ausschalten wird sie verworfen (Tacho „– – –“).
+- `PAUSE/RESUME` in *STANDBY* ohne gespeicherte Sollgeschwindigkeit (erstes Aktivieren nach dem Einschalten) bleibt ohne Wirkung; dafür `v_soll+` oder `v_soll−`.
+- Taster wirken nur beim Drücken (0 → 1). Bei mehreren gleichzeitig gilt ON/OFF vor PAUSE/RESUME vor `v_soll±`; `v_soll+` und `v_soll−` zusammen heben sich auf.
 - Ein Signalausfall wird im nächsten 10-ms-Zyklus erkannt. Solange er besteht, bleibt die GRA gesperrt.
 - Die Zeiten (HLPR) und die MTBF (HLRR-001) weist die Simulation nicht nach.
 

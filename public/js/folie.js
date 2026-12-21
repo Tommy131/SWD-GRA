@@ -37,7 +37,7 @@ function auszeichnung(s) {
     .replace(ID_MUSTER, (id) => (store.byId.has(id) ? ridHtml(id) : id))
     .split(/(<code>.*?<\/code>|<[^>]+>)/g)
     .map((t, i) => (i % 2 ? t : t
-      .replace(/(?<![\w-])[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+(?![\w-])/g, (n) => `<code class="var">${n}</code>${wert(n)}`)
+      .replace(/(?<![\w-])[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+[+−]?(?!\w)/g, (n) => `<code class="var">${n}</code>${wert(n)}`)
       .replace(/(?<![\w/-])(OFF|STANDBY|ACTIVE)(?![\w/-])/g, '<span class="zst $1">$1</span>')))
     .join('');
 }

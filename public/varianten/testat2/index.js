@@ -29,7 +29,7 @@ export const FOLIEN_STIL = 'schlicht'; // ruhiges Layout, ein Klick auf die Foli
 /** Rundgang zu Beginn der Simulation: [Steuergerät in der 3D-Ansicht, Name, Text, Überschrift der Signale, Signale] */
 export const KOMPONENTEN = [
   ['fsg', 'Funktionssteuerung', 'Hier läuft die GRA. Nur dieses Steuergerät liegt innerhalb der Systemgrenze, alle anderen Komponenten gehören zum Systemkontext.', '', []],
-  ['lenkrad', 'Lenkrad', 'Über vier Drucktaster bedient der Fahrer die GRA.', 'Sendet an die Funktionssteuerung', ['ON/OFF', 'Sollgeschwindigkeit+', 'Sollgeschwindigkeit−', 'Pause/Resume']],
+  ['lenkrad', 'Lenkrad', 'Über vier Drucktaster bedient der Fahrer die GRA.', 'Sendet an die Funktionssteuerung', ['ON/OFF', 'v_soll+', 'v_soll−', 'PAUSE/RESUME']],
   ['bremse', 'Bremse', 'Betätigt der Fahrer die Bremse, pausiert die Regelung.', 'Sendet an die Funktionssteuerung', ['Bremspedal', 'Ist-Geschwindigkeit']],
   ['getriebe', 'Kupplung (Getriebe)', 'Beim Auskuppeln pausiert die Regelung. Danach muss der Fahrer sie selbst wieder aktivieren.', 'Sendet an die Funktionssteuerung', ['Kupplungspedal']],
   ['motor', 'Motor', 'Beschleunigt auf Anforderung der GRA. Eine Bremsanforderung gibt es nicht.', 'Empfängt von der Funktionssteuerung', ['Beschleunigungsanforderung', 'GRA-Status']],
@@ -64,7 +64,7 @@ export const TEXTE = {
   einschalten: 'GRA mit ON/OFF (Taste 1) einschalten',
   signalHinweis: '* Datentyp ist eine Annahme der Simulation, das Dokument legt keinen fest.',
   beispielIds: 'HLFR-001 HLFR-006',
-  tasten: { switchFn: 'ON/OFF', plus: 'v_soll+', minus: 'v_soll−', resume: 'Pause/Resume' },
+  tasten: { switchFn: 'ON/OFF', plus: 'v_soll+', minus: 'v_soll−', resume: 'PAUSE/RESUME' },
   sollGeaendert: /Sollgeschwindigkeit ⇒/,
 };
 
@@ -96,8 +96,8 @@ export const SM_EDGES = [
   { key: 'init', d: 'M 26 66 L 66 104', label: 'Start', lx: 34, ly: 40, ids: ['HLRR-006'] },
   { key: 'OFF>STANDBY', d: 'M 172 128 C 230 92, 280 92, 338 128', label: 'ON/OFF', lx: 255, ly: 76, ids: ['HLFR-001'] },
   { key: 'STANDBY>OFF', d: 'M 338 172 C 280 208, 230 208, 172 172', label: 'ON/OFF', lx: 255, ly: 222, ids: ['HLFR-001'] },
-  { key: 'STANDBY>ACTIVE', d: 'M 462 128 C 520 92, 570 92, 628 128', label: 'v_soll± · Pause/Resume', lx: 545, ly: 76, ids: ['HLFR-002', 'HLFR-003'] },
-  { key: 'ACTIVE>STANDBY', d: 'M 628 172 C 570 208, 520 208, 462 172', label: 'Pause/Resume · Bremse · Kupplung', lx: 530, ly: 222, ids: ['HLFR-004', 'HLFR-005', 'HLFR-006'] },
+  { key: 'STANDBY>ACTIVE', d: 'M 462 128 C 520 92, 570 92, 628 128', label: 'v_soll± · PAUSE/RESUME', lx: 545, ly: 76, ids: ['HLFR-002', 'HLFR-003'] },
+  { key: 'ACTIVE>STANDBY', d: 'M 628 172 C 570 208, 520 208, 462 172', label: 'PAUSE/RESUME · Bremse · Kupplung', lx: 530, ly: 222, ids: ['HLFR-004', 'HLFR-005', 'HLFR-006'] },
   { key: 'ACTIVE>OFF', d: 'M 690 104 C 690 6, 110 6, 110 104', label: 'ON/OFF · Signalausfall · interner Fehler', lx: 400, ly: -4, ids: ['HLFR-001', 'HLRR-002', 'HLRR-005'] },
   { key: 'ACTIVE>ACTIVE', d: 'M 662 196 C 630 280, 750 280, 718 196', label: 'v_soll± um 5 km/h · a_soll', lx: 690, ly: 282, ids: ['HLFR-007', 'HLFR-008', 'HLFR-009'] },
 ];
@@ -105,7 +105,7 @@ export const SM_EDGES = [
 // --- Film ------------------------------------------------------------------------------------------------
 export const FILM = {
   steuergeraete: {
-    lenkrad: 'Vier Drucktaster: ON/OFF, v_soll+, v_soll− und Pause/Resume.',
+    lenkrad: 'Vier Drucktaster: ON/OFF, v_soll+, v_soll− und PAUSE/RESUME.',
     bremse: 'Liefert den Zustand des Bremspedals und die aktuelle Geschwindigkeit v_ist.',
     motor: 'Empfängt die Beschleunigungsanforderung a_soll und das Signal „Funktion aktiv“.',
     anzeige: 'Empfängt den Funktionsstatus (ON/OFF und ACTIVE/STANDBY) und die Sollgeschwindigkeit v_soll für das Tachoinstrument.',
@@ -117,10 +117,10 @@ export const FILM = {
   schritte: [
     ['init', 'Start', 'Nach dem Fahrzeugstart ist die GRA deaktiviert (OFF).'],
     ['OFF>STANDBY', 'Einschalten', 'ON/OFF schaltet von OFF nach STANDBY. In OFF bleiben alle anderen Taster wirkungslos.'],
-    ['STANDBY>ACTIVE', 'Aktivieren', 'v_soll+, v_soll− oder Pause/Resume starten die Regelung mit der aktuellen Geschwindigkeit, wenn ACTIVATE_ALLOWED erfüllt ist.'],
+    ['STANDBY>ACTIVE', 'Aktivieren', 'v_soll+ oder v_soll− starten die Regelung mit der aktuellen Geschwindigkeit, PAUSE/RESUME mit der gespeicherten Sollgeschwindigkeit – jeweils nur, wenn ACTIVATE_ALLOWED erfüllt ist.'],
     ['ACTIVE>ACTIVE', 'Regeln und anpassen', 'In ACTIVE fordert die GRA Beschleunigung an, solange v_ist unter v_soll liegt. v_soll+ und v_soll− ändern das Ziel um je 5 km/h.'],
-    ['ACTIVE>STANDBY', 'Pausieren', 'Pause/Resume, Bremse oder Auskuppeln führen zurück nach STANDBY.'],
-    ['STANDBY>OFF', 'Ausschalten', 'ON/OFF schaltet aus STANDBY nach OFF …'],
+    ['ACTIVE>STANDBY', 'Pausieren', 'PAUSE/RESUME, Bremse oder Auskuppeln führen zurück nach STANDBY. Die Sollgeschwindigkeit bleibt gespeichert.'],
+    ['STANDBY>OFF', 'Ausschalten', 'ON/OFF schaltet aus STANDBY nach OFF und verwirft die Sollgeschwindigkeit …'],
     ['ACTIVE>OFF', 'Direkt nach OFF', '… und ebenso direkt aus ACTIVE. Auch ein Signalausfall oder ein interner Fehler deaktiviert die GRA.'],
   ],
   abdeckung: 'Die Zeiten (HLPR) und die MTBF (HLRR-001) lassen sich so nicht nachweisen, dafür braucht es Messung und Analyse.',

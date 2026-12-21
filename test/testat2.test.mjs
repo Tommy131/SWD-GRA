@@ -62,7 +62,7 @@ test('HLFR-001: andere Taster ändern OFF nicht', () => {
   assert.equal(g.s.mode, MODE.OFF);
 });
 
-for (const [b, req] of [['plus', 'HLFR-002'], ['minus', 'HLFR-002'], ['resume', 'HLFR-003']]) {
+for (const [b, req] of [['plus', 'HLFR-002'], ['minus', 'HLFR-002']]) {
   test(`${req}: ${b} startet in STANDBY mit der aktuellen Geschwindigkeit`, () => {
     const g = rig(87);
     g.press('switchFn');
@@ -89,19 +89,56 @@ for (const [b, req] of [['plus', 'HLFR-002'], ['minus', 'HLFR-002'], ['resume', 
   });
 }
 
-test('HLFR-003: Pause/Resume kehrt nicht zum alten Sollwert zurück', () => {
+test('HLFR-003: PAUSE/RESUME setzt mit der gespeicherten Sollgeschwindigkeit fort', () => {
   const g = active(90);
   g.press('resume');
   g.speed(83);
-  g.press('resume');
-  assert.equal(g.s.vSoll, 83);
+  const r = g.press('resume');
+  assert.deepEqual([g.s.mode, g.s.vSoll], [MODE.ACTIVE, 90]);
+  assert.ok(ids(r).includes('HLFR-003'));
 });
 
-test('Pausieren verwirft die Sollgeschwindigkeit (Design-Entscheidung)', () => {
+test('HLFR-003: PAUSE/RESUME ohne gespeicherte Sollgeschwindigkeit bleibt ohne Wirkung (Annahme)', () => {
+  const g = rig(90);
+  g.press('switchFn');
+  const r = g.press('resume');
+  assert.equal(g.s.mode, MODE.STANDBY);
+  assert.ok(r.events.some((e) => e.kind === 'ignored'));
+});
+
+test('ACTIVATE_ALLOWED gilt auch für PAUSE/RESUME', () => {
+  const tryIt = (kmh, pedal) => {
+    const g = active(90);
+    g.press('resume');
+    g.speed(kmh);
+    if (pedal) g.set(pedal, 1);
+    g.press('resume');
+    return g.s.mode;
+  };
+  assert.equal(tryIt(29.9), MODE.STANDBY);
+  assert.equal(tryIt(30), MODE.ACTIVE);
+  assert.equal(tryIt(200.1), MODE.STANDBY);
+  assert.equal(tryIt(90, 'brake'), MODE.STANDBY);
+  assert.equal(tryIt(90, 'clutch'), MODE.STANDBY);
+});
+
+test('HLFR-004 … 006: Pausieren speichert die Sollgeschwindigkeit', () => {
   for (const pausiere of [(g) => g.press('resume'), (g) => g.set('brake', 1), (g) => g.set('clutch', 1)]) {
     const g = active(90);
     pausiere(g);
-    assert.deepEqual([g.s.mode, g.s.hasSoll, g.last.outputs.vSollDisplay], [MODE.STANDBY, false, 0]);
+    assert.deepEqual([g.s.mode, g.s.hasSoll, g.s.vSoll, g.last.outputs.vSollDisplay], [MODE.STANDBY, true, 90, 90]);
+  }
+});
+
+test('HLFR-001: Ausschalten verwirft die Sollgeschwindigkeit', () => {
+  for (const vorher of [(g) => g, (g) => g.press('resume')]) {
+    const g = active(90);
+    vorher(g);
+    g.press('switchFn');
+    assert.deepEqual([g.s.mode, g.s.hasSoll, g.last.outputs.vSollDisplay], [MODE.OFF, false, 0]);
+    g.press('switchFn');
+    g.press('resume');
+    assert.equal(g.s.mode, MODE.STANDBY, 'nach OFF gibt es nichts fortzusetzen');
   }
 });
 
@@ -240,7 +277,8 @@ test('Die drei Szenarien zeigen, was die Anweisungen verlangen', () => {
   folge(s1, /OFF ⇒ STANDBY/, /STANDBY ⇒ ACTIVE.* 80 km/, /⇒ 85 km/, /⇒ 90 km/, /v_soll−.*⇒ 85 km/);
   folge(s2, /OFF ⇒ STANDBY/, /ACTIVATE_ALLOWED nicht erfüllt \(v_ist außerhalb/);
   assert.ok(!s2.some((t) => /⇒ ACTIVE/.test(t)));
-  folge(s3, /STANDBY ⇒ ACTIVE/, /Auskuppeln: ACTIVE ⇒ STANDBY/, /STANDBY ⇒ ACTIVE.* 40 km/);
+  folge(s3, /v_soll\+: STANDBY ⇒ ACTIVE.* 120 km/, /Bremse: ACTIVE ⇒ STANDBY.*120 km\/h gespeichert/, /PAUSE\/RESUME: STANDBY ⇒ ACTIVE.* 120 km/);
+  folge(s1, /v_soll\+: STANDBY ⇒ ACTIVE/);
 });
 
 test('Folien: jede Überschrift der Vorlage ist eine Folie, alles erscheint auf einmal', () => {

@@ -47,7 +47,7 @@
       "type": "HLFR",
       "level": "High-Level",
       "group": "Funktionale Anforderungen",
-      "text": "Die Funktionssteuerung muss bei Betätigung des ON/OFF-Tasters die GRA von OFF nach STANDBY und aus STANDBY oder ACTIVE nach OFF schalten.",
+      "text": "Die Funktionssteuerung muss bei Betätigung des ON/OFF-Tasters die GRA von OFF nach STANDBY und aus STANDBY oder ACTIVE nach OFF schalten. Beim Übergang aus STANDBY oder ACTIVE in OFF wird die Sollgeschwindigkeit verworfen.",
       "remark": "",
       "refs": [
         "SLR-001"
@@ -58,7 +58,7 @@
       "type": "HLFR",
       "level": "High-Level",
       "group": "Funktionale Anforderungen",
-      "text": "Die Funktionssteuerung muss bei Betätigung des Sollgeschwindigkeit+-Tasters oder des Sollgeschwindigkeit−-Tasters in STANDBY die Regelung starten (ACTIVE an Motorsteuerung senden) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung ACTIVATE_ALLOWED erfüllt ist.",
+      "text": "Die Funktionssteuerung muss bei Betätigung des v_soll+-Tasters oder des v_soll−-Tasters in STANDBY die Regelung starten (ACTIVE an Motorsteuerung senden) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung ACTIVATE_ALLOWED erfüllt ist.",
       "remark": "",
       "refs": [
         "SLR-001"
@@ -69,7 +69,7 @@
       "type": "HLFR",
       "level": "High-Level",
       "group": "Funktionale Anforderungen",
-      "text": "Die Funktionssteuerung muss bei Betätigung des Pause/Resume-Tasters in STANDBY die Regelung starten (ACTIVE an Motorsteuerung senden) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung ACTIVATE_ALLOWED erfüllt ist.",
+      "text": "Die Funktionssteuerung muss bei Betätigung des PAUSE/RESUME-Tasters in STANDBY die Regelung mit der aktuellen Sollgeschwindigkeit starten (ACTIVE an Motorsteuerung senden), wenn die Aktivierungsbedingung ACTIVATE_ALLOWED erfüllt ist.",
       "remark": "",
       "refs": [
         "SLR-001"
@@ -80,7 +80,7 @@
       "type": "HLFR",
       "level": "High-Level",
       "group": "Funktionale Anforderungen",
-      "text": "Die Funktionssteuerung muss bei Betätigung des Pause/Resume-Tasters in ACTIVE die Regelung pausieren und in STANDBY übergehen.",
+      "text": "Die Funktionssteuerung muss bei Betätigung des PAUSE/RESUME-Tasters in ACTIVE die Regelung pausieren, die aktuelle Sollgeschwindigkeit speichern und in STANDBY übergehen.",
       "remark": "",
       "refs": [
         "SLR-001"
@@ -91,7 +91,7 @@
       "type": "HLFR",
       "level": "High-Level",
       "group": "Funktionale Anforderungen",
-      "text": "Die Funktionssteuerung muss bei Betätigung des Bremspedals in ACTIVE die Regelung pausieren und in STANDBY übergehen.",
+      "text": "Die Funktionssteuerung muss bei Betätigung des Bremspedals in ACTIVE die Regelung pausieren, die aktuelle Sollgeschwindigkeit speichern und in STANDBY übergehen.",
       "remark": "",
       "refs": [
         "SLR-004"
@@ -102,7 +102,7 @@
       "type": "HLFR",
       "level": "High-Level",
       "group": "Funktionale Anforderungen",
-      "text": "Die Funktionssteuerung muss beim Auskuppeln (Trennen von Getriebe und Motor) in ACTIVE die Regelung pausieren und in STANDBY übergehen.",
+      "text": "Die Funktionssteuerung muss beim Auskuppeln (Trennen von Getriebe und Motor) in ACTIVE die Regelung pausieren, die aktuelle Sollgeschwindigkeit speichern und in STANDBY übergehen.",
       "remark": "",
       "refs": [
         "SLR-003",
@@ -114,7 +114,7 @@
       "type": "HLFR",
       "level": "High-Level",
       "group": "Funktionale Anforderungen",
-      "text": "Die Funktionssteuerung muss bei Betätigung des Sollgeschwindigkeit+-Tasters in ACTIVE in Schritten von V_STEP die Sollgeschwindigkeit erhöhen. Die Sollgeschwindigkeit muss zwischen V_SOLL_MIN und V_SOLL_MAX liegen.",
+      "text": "Die Funktionssteuerung muss bei Betätigung des v_soll+-Tasters in ACTIVE in Schritten von V_STEP die Sollgeschwindigkeit erhöhen. Die Sollgeschwindigkeit muss zwischen V_SOLL_MIN und V_SOLL_MAX liegen.",
       "remark": "",
       "refs": [
         "SLR-001"
@@ -125,7 +125,7 @@
       "type": "HLFR",
       "level": "High-Level",
       "group": "Funktionale Anforderungen",
-      "text": "Die Funktionssteuerung muss bei Betätigung des Sollgeschwindigkeit−-Tasters in ACTIVE die Sollgeschwindigkeit in Schritten von V_STEP verringern. Die Sollgeschwindigkeit muss zwischen V_SOLL_MIN und V_SOLL_MAX liegen.",
+      "text": "Die Funktionssteuerung muss bei Betätigung des v_soll−-Tasters in ACTIVE die Sollgeschwindigkeit in Schritten von V_STEP verringern. Die Sollgeschwindigkeit muss zwischen V_SOLL_MIN und V_SOLL_MAX liegen.",
       "remark": "",
       "refs": [
         "SLR-001"
@@ -230,7 +230,7 @@
       "type": "HLIR",
       "level": "High-Level",
       "group": "Schnittstellen-Anforderungen",
-      "text": "Die Funktionssteuerung muss das Signal DT_Resume vom Lenkrad-Drucktaster Pause/Resume empfangen.",
+      "text": "Die Funktionssteuerung muss das Signal DT_Resume vom Lenkrad-Drucktaster PAUSE/RESUME empfangen.",
       "remark": "",
       "refs": [
         "SLR-002",

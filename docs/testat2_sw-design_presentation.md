@@ -1,6 +1,6 @@
 ---
 title: "Anforderungen an eine mögliche Funktionssteuerung einer Geschwindigkeitsregelanlage (GRA)"
-date: "22.12.2026"
+subtitle: "im Kurs Software-Design und Datenbank-Systeme | WiSe 26/27"
 ---
 
 # Systemverständnis: Was soll entwickelt werden?
@@ -18,9 +18,9 @@ date: "22.12.2026"
 - Funktionssteuerung erhält von den Fahrzeug-Komponenten:
   - Lenkrad
     - `ON/OFF`
-    - `Sollgeschwindigkeit+`
-    - `Sollgeschwindigkeit−`
-    - `Pause/Resume`
+    - `v_soll+`
+    - `v_soll−`
+    - `PAUSE/RESUME`
   - Bremse
     - `Bremspedal`
     - `Ist-Geschwindigkeit`
@@ -64,8 +64,10 @@ date: "22.12.2026"
 
 ## Weitere Design-Entscheidungen
 - die GRA soll nur im Bereich von 30-200 km/h aktiviert sein können
-- die Sollgeschwindigkeit wird bei Pausierung und Abschaltung der GRA nicht zwischengespeichert
-  - bei Aktivierung der GRA wird stets die aktuelle Fahrtgeschwindigkeit übernommen
+- Betätigung von `v_soll+`/`v_soll−` im Standby-Zustand startet GRA und setzt Sollgeschwindigkeit auf aktuelle Geschwindigkeit
+- Betätigung von `PAUSE/RESUME` im Standby-Zustand startet GRA mit aktueller Sollgeschwindigkeit
+  - Sollgeschwindigkeit wird bei Pausierung der GRA zwischengespeichert
+- Erhöhung/Verringerung von Sollgeschwindigkeit durch Betätigung von `v_soll+`/`v_soll−` nur im Aktivzustand möglich
 - nach einem einmaligen Auskuppeln muss die GRA manuell wieder aktiviert werden
 - die Sollgeschwindigkeit kann nur mit einer einzigen festen Schrittweite inkrementiert bzw. dekrementiert werden
 
@@ -76,8 +78,8 @@ date: "22.12.2026"
 
 | ID | Anforderung |
 | --- | --- |
-| HLFR-001 | Die Funktionssteuerung muss bei Betätigung des `ON/OFF-Tasters` die GRA von *OFF* nach *STANDBY* und aus *STANDBY* oder *ACTIVE* nach *OFF* schalten. | 
-| HLFR-003 | Die Funktionssteuerung muss bei Betätigung des `Pause/Resume`-Tasters in *STANDBY* die Regelung starten (*ACTIVE* an Motorsteuerung senden) und die Sollgeschwindigkeit auf die aktuelle Geschwindigkeit setzen, wenn die Aktivierungsbedingung `ACTIVATE_ALLOWED` erfüllt ist.| 
+| HLFR-001 | Die Funktionssteuerung muss bei Betätigung des `ON/OFF-Tasters` die GRA von *OFF* nach *STANDBY* und aus *STANDBY* oder *ACTIVE* nach *OFF* schalten. Beim Übergang aus *STANDBY* oder *ACTIVE* in *OFF* wird die Sollgeschwindigkeit verworfen. |
+| HLFR-003 | Die Funktionssteuerung muss bei Betätigung des `PAUSE/RESUME`-Tasters in *STANDBY* die Regelung starten (*ACTIVE* an Motorsteuerung senden) und die Sollgeschwindigkeit auf die zuletzt gespeicherte Geschwindigkeit setzen, wenn die Aktivierungsbedingung `ACTIVATE_ALLOWED` erfüllt ist. | 
 | HLFR-007 | Die Funktionssteuerung muss bei Betätigung des `Sollgeschwindigkeit+`-Tasters in *ACTIVE* in Schritten von `V_STEP` die Sollgeschwindigkeit erhöhen. Die Sollgeschwindigkeit muss zwischen `V_SOLL_MIN` und `V_SOLL_MAX` liegen. | 
 | HLFR-010 | Die Funktionssteuerung muss den GRA-Zustand (*OFF*, *STANDBY*, *ACTIVE*) sowie die Sollgeschwindigkeit im Tachoinstrument anzeigen.
 
