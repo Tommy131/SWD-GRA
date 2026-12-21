@@ -284,7 +284,8 @@ test('Die drei Szenarien zeigen, was die Anweisungen verlangen', () => {
 test('Folien: jede Überschrift der Vorlage ist eine Folie, alles erscheint auf einmal', () => {
   const md = readFileSync(new URL('../docs/testat2_sw-design_presentation.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const { folien } = JSON.parse(readFileSync(new URL('../public/varianten/testat2/folien.json', import.meta.url), 'utf8'));
-  const titel = [md.match(/^title: "(.+)"$/m)[1], ...[...md.matchAll(/^# (.+)$/gm)].map((m) => m[1].trim())];
+  // Die Nummern „(1)“ … „(4)“ geteilter Überschriften entfallen auf den Folien
+  const titel = [md.match(/^title: "(.+)"$/m)[1], ...[...md.matchAll(/^# (.+)$/gm)].map((m) => m[1].trim().replace(/ \(\d+\)$/, ''))];
   assert.deepEqual(folien.map((f) => f.titel), titel);
   assert.ok(folien.every((f) => f.aufbau === 'gemeinsam'));
 });
