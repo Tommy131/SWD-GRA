@@ -25,6 +25,8 @@ export const REITER = [
 ];
 /** Reiter nur für das Präsentationsteam (nach Anmeldung mit ADMIN_TOKEN); der Server gibt die Folien nur dann heraus */
 export const GESCHUETZT = ['folien'];
+/** Namen im Anforderungstext, die im Appendix anders heißen (HLRR-001 nennt MTBF_H, Appendix A nur MTBF) */
+export const PARAMETER_ALIAS = { MTBF_H: 'MTBF' };
 /** PDF für die Ansicht „dokument“, von `npm run build` aus docs/ kopiert */
 export const DOKUMENT = 'dokumente/Testat2_SW-Design.pdf';
 export const FOLIEN_STIL = 'schlicht'; // ruhiges Layout, ein Klick auf die Folie blättert weiter

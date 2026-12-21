@@ -2,7 +2,7 @@
 // Gemeinsam genutzt von der Folienansicht, den Miniaturen und der Referentenansicht.
 import { esc, ridHtml, store, TYPES } from './ui.js';
 import { StateMachineView } from './statemachine.js';
-import { SCENARIOS, ID_MUSTER, FOLIEN_STIL } from './variante.js';
+import { SCENARIOS, ID_MUSTER, FOLIEN_STIL, PARAMETER_ALIAS } from './variante.js';
 import { useCaseSvg } from './usecase.js';
 
 const B = 1280;
@@ -24,7 +24,8 @@ function zeile(s) {
 
 /** Kurzer Parameterwert hinter dem Namen, z. B. „T_R = 10 ms“ (lange Ausdrücke wie ACTIVATE_ALLOWED nicht) */
 function wert(name) {
-  const p = (store.req?.parameters ?? []).find((x) => x.key === name);
+  const key = PARAMETER_ALIAS?.[name] ?? name;
+  const p = (store.req?.parameters ?? []).find((x) => x.key === key);
   if (!p || p.value.length > 14) return '';
   return `<span class="pwert">= ${esc(p.value.replace(/(\d)([a-z])/gi, '$1 $2'))}</span>`;
 }
@@ -122,8 +123,11 @@ export function zeichneFolie(host, f, nr, gesamt) {
   const textTeil = `<div class="f-teil f-text">${textHtml(f.text)}</div>`;
   const inhaltTeil = `<div class="f-teil f-inhalt i-${f.inhalt}">${['zwei', 'zweiR', 'gross'].includes(f.layout) ? inhaltHtml(f) : ''}</div>`;
   const teile = { titel: textTeil, text: textTeil, zwei: textTeil + inhaltTeil, zweiR: inhaltTeil + textTeil, gross: (f.text.trim() ? textTeil : '') + inhaltTeil }[f.layout];
+  // Titelfolie: Namen klein und getrennt von der Beschreibung
+  const namen = f.layout === 'titel' ? (f.autoren ?? '').split('\n').map((x) => x.trim()).filter(Boolean) : [];
+  const autoren = namen.length ? `<ul class="f-autoren">${namen.map((n) => `<li>${zeile(n)}</li>`).join('')}</ul>` : '';
   el.innerHTML = `<header>${kopf ? `<div class="f-kopf">${zeile(kopf)}</div>` : ''}<h2>${zeile(titel)}</h2></header>
-    <div class="f-rumpf">${teile}</div><footer><span>GRA · Praktikum Softwaredesign</span><span>${nr} / ${gesamt}</span></footer>`;
+    <div class="f-rumpf">${teile}</div>${autoren}<footer><span>GRA · Praktikum Softwaredesign</span><span>${nr} / ${gesamt}</span></footer>`;
   host.replaceChildren(el);
   const sm = el.querySelector('.f-sm');
   if (sm) new StateMachineView(sm);
