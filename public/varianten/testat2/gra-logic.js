@@ -80,15 +80,19 @@ export function createGra({ params = PARAMS, crc = PARAMS_CRC } = {}) {
   };
 }
 
-/** ACTIVATE_ALLOWED nach Appendix A, mit Einzelbedingungen für die Anzeige */
-export function activateAllowed(s, inp) {
-  const vIst = rawToKmh(inp.vIstRaw);
+/**
+ * ACTIVATE_ALLOWED nach Appendix A, mit Einzelbedingungen für die Anzeige.
+ * Geprüft wird die Sollgeschwindigkeit, mit der die Regelung starten würde:
+ * bei v_soll+/v_soll− die aktuelle Geschwindigkeit, bei PAUSE/RESUME die gespeicherte.
+ */
+export function activateAllowed(s, inp, taste = 'plus') {
+  const vSoll = taste === 'resume' && s.hasSoll ? s.vSoll : rawToKmh(inp.vIstRaw);
   const c = {
-    istImBereich: vIst >= s.params.V_SOLL_MIN && vIst <= s.params.V_SOLL_MAX,
+    sollImBereich: vSoll >= s.params.V_SOLL_MIN && vSoll <= s.params.V_SOLL_MAX,
     bremseFrei: !inp.brake,
     kupplungFrei: !inp.clutch,
   };
-  return { ok: c.istImBereich && c.bremseFrei && c.kupplungFrei, ...c };
+  return { ok: c.sollImBereich && c.bremseFrei && c.kupplungFrei, ...c };
 }
 
 /** a_soll (int8, 1/16 m/s²): nur in ACTIVE und nur bei v_ist < v_soll (HLFR-009) */
@@ -238,19 +242,19 @@ function command(s, edge, inp, emit) {
 
   if (s.mode === MODE.STANDBY) {
     const req = b === 'resume' ? 'HLFR-003' : 'HLFR-002';
-    const f = activateAllowed(s, inp);
+    if (b === 'resume' && !s.hasSoll) {
+      // ANNAHME: Ohne gespeicherte Sollgeschwindigkeit (erstes Aktivieren nach ON) hat PAUSE/RESUME keine Wirkung
+      emit(`${name}: keine gespeicherte Sollgeschwindigkeit – zum ersten Aktivieren v_soll+ oder v_soll− drücken`, [req, sig], 'ignored');
+      return;
+    }
+    const f = activateAllowed(s, inp, b);
     if (!f.ok) {
       const grund = !f.bremseFrei ? 'Bremse betätigt' : !f.kupplungFrei ? 'Kupplung betätigt'
-        : `v_ist außerhalb ${P.V_SOLL_MIN}–${P.V_SOLL_MAX} km/h`;
+        : `v_soll außerhalb ${P.V_SOLL_MIN}–${P.V_SOLL_MAX} km/h`;
       emit(`${name}: ACTIVATE_ALLOWED nicht erfüllt (${grund}) – bleibt STANDBY`, [req, sig], 'ignored');
       return;
     }
     if (b === 'resume') {
-      // ANNAHME: Ohne gespeicherte Sollgeschwindigkeit (erstes Aktivieren nach ON) hat PAUSE/RESUME keine Wirkung
-      if (!s.hasSoll) {
-        emit(`${name}: keine gespeicherte Sollgeschwindigkeit – zum ersten Aktivieren v_soll+ oder v_soll− drücken`, [req, sig], 'ignored');
-        return;
-      }
       s.mode = MODE.ACTIVE;
       emit(`${name}: STANDBY ⇒ ACTIVE, Regelung auf gespeicherte Sollgeschwindigkeit ${s.vSoll} km/h`, [req, sig], 'state');
       return;

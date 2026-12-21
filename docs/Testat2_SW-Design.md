@@ -71,4 +71,4 @@
 - Untergrenze Sollgeschwindigkeit *V_SOLL_MIN* = `30 km/h` 
 - Obergrenze Sollgeschwindigkeit *V_SOLL_MAX* = `200 km/h`
 - Schrittweite Sollgeschwindigkeit *V_STEP* = `5 km/h`
-- Aktivierungsbedingung *ACTIVATE_ALLOWED* = `(30 km/h <= v_ist <= 200 km/h AND Bremse == 0 AND Kupplung == 0)`
+- Aktivierungsbedingung *ACTIVATE_ALLOWED* = `(30 km/h <= v_soll <= 200 km/h AND Bremse == 0 AND Kupplung == 0)`

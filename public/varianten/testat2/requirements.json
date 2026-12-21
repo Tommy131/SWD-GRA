@@ -463,7 +463,7 @@
     {
       "name": "Aktivierungsbedingung",
       "key": "ACTIVATE_ALLOWED",
-      "value": "(30 km/h <= v_ist <= 200 km/h AND Bremse == 0 AND Kupplung == 0)"
+      "value": "(30 km/h <= v_soll <= 200 km/h AND Bremse == 0 AND Kupplung == 0)"
     }
   ],
   "notes": {}

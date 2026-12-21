@@ -94,7 +94,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": "Unsere Festlegungen zur Bedienung:\n– Aktivierbar nur zwischen 30 und 200 km/h.\n– Zwei Wege zu ACTIVE: v_soll+ / v_soll− übernimmt die aktuelle Geschwindigkeit, PAUSE/RESUME setzt die gespeicherte Sollgeschwindigkeit fort.\n– Beim Pausieren (Bremse, Kupplung, PAUSE/RESUME) wird die Sollgeschwindigkeit gespeichert, erst OFF verwirft sie.\n– v_soll+ / v_soll− verändern den Sollwert nur in ACTIVE, in festen Schritten von 5 km/h.\n– Nach dem Auskuppeln bleibt die GRA in STANDBY und muss vom Fahrer wieder aktiviert werden.\nLive zeigen (optional): Szenario 3 – Bremsen von 120 auf 100 km/h, PAUSE/RESUME beschleunigt wieder auf 120 km/h."
+      "notizen": "Unsere Festlegungen zur Bedienung:\n– Aktivierbar nur, wenn die Sollgeschwindigkeit zwischen 30 und 200 km/h liegt. Bei PAUSE/RESUME zählt die gespeicherte Sollgeschwindigkeit, nicht die aktuelle.\n– Zwei Wege zu ACTIVE: v_soll+ / v_soll− übernimmt die aktuelle Geschwindigkeit, PAUSE/RESUME setzt die gespeicherte Sollgeschwindigkeit fort.\n– Beim Pausieren (Bremse, Kupplung, PAUSE/RESUME) wird die Sollgeschwindigkeit gespeichert, erst OFF verwirft sie.\n– v_soll+ / v_soll− verändern den Sollwert nur in ACTIVE, in festen Schritten von 5 km/h.\n– Nach dem Auskuppeln bleibt die GRA in STANDBY und muss vom Fahrer wieder aktiviert werden.\nLive zeigen (optional): Szenario 3 – Bremsen von 120 auf 100 km/h, PAUSE/RESUME beschleunigt wieder auf 120 km/h."
     },
     {
       "id": "funktional",
