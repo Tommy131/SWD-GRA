@@ -74,7 +74,7 @@ export const TEXTE = {
 };
 
 export const CHECKS = [
-  ['istImBereich', '30 km/h ≤ v_ist ≤ 200 km/h'],
+  ['sollImBereich', '30 km/h ≤ v_soll ≤ 200 km/h'],
   ['bremseFrei', 'Bremse = 0'],
   ['kupplungFrei', 'Kupplung = 0'],
 ];

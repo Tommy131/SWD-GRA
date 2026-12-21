@@ -106,7 +106,7 @@ test('HLFR-003: PAUSE/RESUME ohne gespeicherte Sollgeschwindigkeit bleibt ohne W
   assert.ok(r.events.some((e) => e.kind === 'ignored'));
 });
 
-test('ACTIVATE_ALLOWED gilt auch für PAUSE/RESUME', () => {
+test('ACTIVATE_ALLOWED bei PAUSE/RESUME prüft die gespeicherte v_soll, nicht v_ist', () => {
   const tryIt = (kmh, pedal) => {
     const g = active(90);
     g.press('resume');
@@ -115,9 +115,9 @@ test('ACTIVATE_ALLOWED gilt auch für PAUSE/RESUME', () => {
     g.press('resume');
     return g.s.mode;
   };
-  assert.equal(tryIt(29.9), MODE.STANDBY);
+  assert.equal(tryIt(20), MODE.ACTIVE, 'v_soll = 90 km/h liegt im Bereich');
   assert.equal(tryIt(30), MODE.ACTIVE);
-  assert.equal(tryIt(200.1), MODE.STANDBY);
+  assert.equal(tryIt(210), MODE.ACTIVE);
   assert.equal(tryIt(90, 'brake'), MODE.STANDBY);
   assert.equal(tryIt(90, 'clutch'), MODE.STANDBY);
 });
@@ -275,7 +275,7 @@ test('Die drei Szenarien zeigen, was die Anweisungen verlangen', () => {
     }
   };
   folge(s1, /OFF ⇒ STANDBY/, /STANDBY ⇒ ACTIVE.* 80 km/, /⇒ 85 km/, /⇒ 90 km/, /v_soll−.*⇒ 85 km/);
-  folge(s2, /OFF ⇒ STANDBY/, /ACTIVATE_ALLOWED nicht erfüllt \(v_ist außerhalb/);
+  folge(s2, /OFF ⇒ STANDBY/, /ACTIVATE_ALLOWED nicht erfüllt \(v_soll außerhalb/);
   assert.ok(!s2.some((t) => /⇒ ACTIVE/.test(t)));
   folge(s3, /v_soll\+: STANDBY ⇒ ACTIVE.* 120 km/, /Bremse: ACTIVE ⇒ STANDBY.*120 km\/h gespeichert/, /PAUSE\/RESUME: STANDBY ⇒ ACTIVE.* 120 km/);
   folge(s1, /v_soll\+: STANDBY ⇒ ACTIVE/);
