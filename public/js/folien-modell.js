@@ -58,6 +58,7 @@ export function pruefeFolie(f) {
     kopf: text(f?.kopf, 200),
     titel: text(f?.titel, 300),
     text: text(f?.text, 6000),
+    autoren: text(f?.autoren, 600), // nur Titelfolie: eine Zeile je Name
     inhalt: eins(f?.inhalt, INHALTE, 'text'),
     text2: text(f?.text2, 6000),
     bild,

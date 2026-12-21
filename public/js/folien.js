@@ -2,10 +2,11 @@
 // Änderungen liegen zuerst als Entwurf in diesem Browser; „Speichern“ stellt sie für alle bereit.
 import { $, $$, esc } from './ui.js';
 import { holeFolien, ladeFolien, Gesperrt } from './folien-laden.js';
+import { Zeichnen } from './zeichnen.js';
 import { zeichneFolie, skaliere } from './folie.js';
 import { uebergang, aufbau } from './folien-effekte.js';
 import { LAYOUTS, INHALTE, VERHAELTNISSE, SCHRIFT, UEBERGANG, AUFBAU, neueFolie, pruefeFolien } from './folien-modell.js';
-import { ENTWURF, TEXTE, FOLIEN_STIL } from './variante.js';
+import { ENTWURF, TEXTE } from './variante.js';
 
 export class Folien {
   /** @param ctx { review, onSzenario(id), onVorfuehrung() } */
@@ -28,6 +29,7 @@ export class Folien {
     };
     this.buildForm();
     this.bind();
+    this.zeichnen = new Zeichnen($('.f-buehne'), $('#folie-host'), { seite: () => this.i, erlaubt: () => !this.bearbeiten });
     new ResizeObserver(() => $$('#folie-host > .f-lage').forEach(skaliere)).observe($('#folie-host'));
     this.bereit = this.lade();
   }
@@ -191,6 +193,8 @@ export class Folien {
     $('#f-prev').disabled = this.i === 0;
     $('#f-next').disabled = this.i === this.liste.length - 1;
     $('#f-notiz').textContent = this.folie.notizen || 'Keine Notizen zu dieser Folie.';
+    this.zeichnen?.lage();
+    this.zeichnen?.zeichneAlle();
   }
 
   miniaturen() {
@@ -206,6 +210,7 @@ export class Folien {
   }
 
   taste(e) {
+    if (!this.bearbeiten && this.zeichnen?.taste(e)) return;
     if (e.code === 'KeyE') return this.setBearbeiten(!this.bearbeiten);
     if (e.code === 'KeyN') return this.notizen();
     if (e.code === 'KeyP') return this.referent();
@@ -233,6 +238,7 @@ export class Folien {
   setBearbeiten(an) {
     if (an && !this.ctx.review.admin) return this.ctx.review.login(() => this.setBearbeiten(true));
     this.bearbeiten = an;
+    if (an) this.zeichnen?.setWerkzeug(null);
     $('#view-folien').classList.toggle('edit', an);
     $('#f-edit').textContent = an ? 'Fertig' : '✎ Bearbeiten';
     this.zeige();
@@ -262,6 +268,7 @@ export class Folien {
     const { layout, inhalt, bild } = this.folie;
     const mitInhalt = ['zwei', 'zweiR', 'gross'].includes(layout);
     $('#f-feld-inhalt').hidden = !mitInhalt;
+    $('#f-feld-autoren').hidden = layout !== 'titel';
     $('#f-feld-verhaeltnis').hidden = !['zwei', 'zweiR'].includes(layout);
     $('#f-feld-text2').hidden = !mitInhalt || !['text', 'ids'].includes(inhalt);
     $('#f-text2-name').textContent = inhalt === 'ids' ? `IDs der Anforderungen, z. B. ${TEXTE.beispielIds}` : 'Zweiter Textblock';
@@ -409,12 +416,55 @@ export class Folien {
       gezogen = null;
     });
 
-    $('#folie-host').addEventListener('click', (e) => {
+    // Klick: linkes Drittel zurück, rechtes Drittel weiter; langer Druck in der Mitte oder Rechtsklick öffnet die Zeichenwerkzeuge
+    const host = $('#folie-host');
+    const zone = (e) => {
+      const r = host.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width;
+      return x < 1 / 3 ? 'links' : x > 2 / 3 ? 'rechts' : 'mitte';
+    };
+    let druck = null;
+    let langGedrueckt = false;
+    const loesen = () => {
+      clearTimeout(druck?.t);
+      druck = null;
+    };
+    host.addEventListener('pointerdown', (e) => {
+      langGedrueckt = false;
+      if (this.bearbeiten || e.button !== 0 || e.target.closest('a, button') || zone(e) !== 'mitte') return;
+      druck = { x: e.clientX, y: e.clientY, t: setTimeout(() => {
+        langGedrueckt = true;
+        this.zeichnen.oeffneMenue(druck.x, druck.y);
+        druck = null;
+      }, 550) };
+    });
+    host.addEventListener('pointermove', (e) => {
+      if (druck && Math.hypot(e.clientX - druck.x, e.clientY - druck.y) > 10) loesen();
+      if (!this.bearbeiten) host.dataset.zone = zone(e);
+    });
+    host.addEventListener('pointerup', loesen);
+    host.addEventListener('pointercancel', loesen);
+    host.addEventListener('pointerleave', () => { loesen(); delete host.dataset.zone; });
+    host.addEventListener('contextmenu', (e) => {
+      if (this.bearbeiten) return;
+      e.preventDefault();
+      loesen();
+      langGedrueckt = true;
+      this.zeichnen.oeffneMenue(e.clientX, e.clientY);
+    });
+    host.addEventListener('click', (e) => {
       const s = e.target.closest('[data-szenario]');
       if (s) return this.ctx.onSzenario(s.dataset.szenario);
       if (e.target.closest('[data-vorfuehrung]')) return this.ctx.onVorfuehrung?.();
-      // Schlichte Folien: ein Klick blättert weiter (nicht bei Links oder beim Markieren von Text)
-      if (FOLIEN_STIL === 'schlicht' && !this.bearbeiten && !e.target.closest('a, button') && !String(getSelection())) this.gehe(this.i + 1);
+      if (langGedrueckt) return (langGedrueckt = false);
+      if (this.bearbeiten || this.zeichnen.menueOffen || e.target.closest('a, button') || String(getSelection())) return;
+      const z = zone(e);
+      if (z === 'links') this.gehe(this.i - 1);
+      if (z === 'rechts') this.gehe(this.i + 1);
+    });
+    // Strg+Z erreicht die allgemeine Tastensteuerung nicht (dort werden Tastenkombinationen ausgelassen)
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !$('#view-folien').hidden && !this.bearbeiten && !e.target.closest?.('input, textarea')) this.zeichnen.taste(e);
     });
     window.addEventListener('beforeunload', (e) => {
       if (this.offen && !localStorage.getItem(ENTWURF)) e.preventDefault();
