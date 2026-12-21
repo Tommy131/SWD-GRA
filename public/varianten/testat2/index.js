@@ -20,6 +20,7 @@ export const SCHUB = 0;
 export const REITER = [
   ['folien', 'Präsentation'],
   ['simulator', 'Simulation'],
+  ['praesentation', 'Vorführung'],
   ['dokument', 'Anforderungsdokument'],
 ];
 /** PDF für die Ansicht „dokument“, von `npm run build` aus docs/ kopiert */
@@ -104,6 +105,27 @@ export const SM_EDGES = [
 
 // --- Film ------------------------------------------------------------------------------------------------
 export const FILM = {
+  titelKarte: {
+    kicker: 'Software-Design und Datenbank-Systeme · WiSe 26/27',
+    titel: 'Geschwindigkeitsregelanlage',
+    text: 'Anforderungen an eine mögliche Funktionssteuerung – für ein Fahrzeug mit Schaltgetriebe',
+  },
+  aufgabe: {
+    titel: 'Was soll entwickelt werden?',
+    links: [
+      'Eine <b>GRA</b> für ein Personenkraftfahrzeug',
+      'Hält die vom Fahrer <b>gewünschte Geschwindigkeit</b> automatisch',
+      'Ausgelegt für ein Fahrzeug mit <b>manueller Schaltung</b> – Kupplung!',
+      'Innerhalb der <b>Systemgrenze</b>: nur das Funktionssteuergerät',
+    ],
+    rechtsTitel: 'Systemkontext',
+    rechts: ['Lenkradtaster', 'Bremse und Ist-Geschwindigkeit', 'Kupplung (Getriebe)', 'Motor und Anzeige'],
+  },
+  schluss: {
+    kapitel: 'Selbst ausprobieren',
+    titel: 'Jetzt selbst fahren',
+    text: 'Im Reiter <b>Simulation</b> können Sie die GRA selbst bedienen: einschalten, mit <b>v_soll±</b> aktivieren, bremsen und mit <b>PAUSE/RESUME</b> fortsetzen.',
+  },
   steuergeraete: {
     lenkrad: 'Vier Drucktaster: ON/OFF, v_soll+, v_soll− und PAUSE/RESUME.',
     bremse: 'Liefert den Zustand des Bremspedals und die aktuelle Geschwindigkeit v_ist.',
