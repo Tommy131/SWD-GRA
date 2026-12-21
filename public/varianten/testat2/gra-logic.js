@@ -40,7 +40,7 @@ export const BUTTON_LABEL = Object.freeze({
   switchFn: 'ON/OFF',
   plus: 'v_soll+',
   minus: 'v_soll−',
-  resume: 'Pause/Resume',
+  resume: 'PAUSE/RESUME',
 });
 export const SIGNAL = Object.freeze({
   switchFn: 'DT_Switch_Function',
@@ -106,12 +106,10 @@ function switchOff(s) {
   s.vSoll = 0;
 }
 
-/** Regelung pausieren. Die Sollgeschwindigkeit wird nicht zwischengespeichert
- *  (Design-Entscheidung, docs/testat2_sw-design_presentation.md). */
+/** Regelung pausieren. Die Sollgeschwindigkeit bleibt gespeichert (HLFR-004 … 006),
+ *  PAUSE/RESUME setzt sie später fort (HLFR-003). Erst OFF verwirft sie (HLFR-001). */
 function pause(s) {
   s.mode = MODE.STANDBY;
-  s.hasSoll = false;
-  s.vSoll = 0;
 }
 
 /**
@@ -174,8 +172,8 @@ export function step(s, inp) {
   s.prevClutch = clutch;
   if (s.mode === MODE.ACTIVE && (brake || clutch)) {
     pause(s);
-    if (brake) emit('Bremse: ACTIVE ⇒ STANDBY, Regelung pausiert', ['HLFR-005', 'SLR-004'], 'state');
-    else emit('Auskuppeln: ACTIVE ⇒ STANDBY, Regelung pausiert', ['HLFR-006', 'SLR-003'], 'state');
+    if (brake) emit(`Bremse: ACTIVE ⇒ STANDBY, Regelung pausiert, v_soll ${s.vSoll} km/h gespeichert`, ['HLFR-005', 'SLR-004'], 'state');
+    else emit(`Auskuppeln: ACTIVE ⇒ STANDBY, Regelung pausiert, v_soll ${s.vSoll} km/h gespeichert`, ['HLFR-006', 'SLR-003'], 'state');
   }
 
   // --- Tastenbefehle --------------------------------------------------------------------------------
@@ -225,7 +223,7 @@ function command(s, edge, inp, emit) {
     const from = s.mode;
     if (from === MODE.OFF) s.mode = MODE.STANDBY;
     else switchOff(s);
-    emit(`ON/OFF: ${from} ⇒ ${s.mode}`, ['HLFR-001', BUTTON_REQ.switchFn], 'state');
+    emit(`ON/OFF: ${from} ⇒ ${s.mode}${from === MODE.OFF ? '' : ', Sollgeschwindigkeit verworfen'}`, ['HLFR-001', BUTTON_REQ.switchFn], 'state');
     return;
   }
 
@@ -247,6 +245,16 @@ function command(s, edge, inp, emit) {
       emit(`${name}: ACTIVATE_ALLOWED nicht erfüllt (${grund}) – bleibt STANDBY`, [req, sig], 'ignored');
       return;
     }
+    if (b === 'resume') {
+      // ANNAHME: Ohne gespeicherte Sollgeschwindigkeit (erstes Aktivieren nach ON) hat PAUSE/RESUME keine Wirkung
+      if (!s.hasSoll) {
+        emit(`${name}: keine gespeicherte Sollgeschwindigkeit – zum ersten Aktivieren v_soll+ oder v_soll− drücken`, [req, sig], 'ignored');
+        return;
+      }
+      s.mode = MODE.ACTIVE;
+      emit(`${name}: STANDBY ⇒ ACTIVE, Regelung auf gespeicherte Sollgeschwindigkeit ${s.vSoll} km/h`, [req, sig], 'state');
+      return;
+    }
     s.mode = MODE.ACTIVE;
     s.hasSoll = true;
     s.vSoll = roundRaw(inp.vIstRaw);
@@ -257,7 +265,7 @@ function command(s, edge, inp, emit) {
   // ACTIVE
   if (b === 'resume') {
     pause(s);
-    emit('Pause/Resume: ACTIVE ⇒ STANDBY, Regelung pausiert', ['HLFR-004', sig], 'state');
+    emit(`PAUSE/RESUME: ACTIVE ⇒ STANDBY, Regelung pausiert, v_soll ${s.vSoll} km/h gespeichert`, ['HLFR-004', sig], 'state');
     return;
   }
   if (edge.plus && edge.minus) {

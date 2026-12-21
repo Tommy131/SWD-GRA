@@ -5,7 +5,7 @@
       "layout": "titel",
       "kopf": "",
       "titel": "Anforderungen an eine mögliche Funktionssteuerung einer Geschwindigkeitsregelanlage (GRA)",
-      "text": "22.12.2026",
+      "text": "im Kurs Software-Design und Datenbank-Systeme | WiSe 26/27",
       "inhalt": "text",
       "text2": "",
       "bild": "",
@@ -35,7 +35,7 @@
       "layout": "zwei",
       "kopf": "",
       "titel": "Architektur und Funktionslogik: Wie soll das System aufgebaut sein? (1)",
-      "text": "## Funktionssteuerung erhält von\n- **Lenkrad**\n  - `ON/OFF`\n  - `Sollgeschwindigkeit+`\n  - `Sollgeschwindigkeit−`\n  - `Pause/Resume`\n- **Bremse**\n  - `Bremspedal`\n  - `Ist-Geschwindigkeit`\n- **Kupplung**\n  - `Kupplungspedal`",
+      "text": "## Funktionssteuerung erhält von\n- **Lenkrad**\n  - `ON/OFF`\n  - `v_soll+`\n  - `v_soll−`\n  - `PAUSE/RESUME`\n- **Bremse**\n  - `Bremspedal`\n  - `Ist-Geschwindigkeit`\n- **Kupplung**\n  - `Kupplungspedal`",
       "inhalt": "text",
       "text2": "## Funktionssteuerung sendet an\n- **Motor**\n  - `Beschleunigungsanforderung`, **keine (!) Bremsanforderung**\n  - `GRA-Status`\n- **Anzeige**\n  - `GRA-Status`\n  - `Soll-Geschwindigkeit`",
       "bild": "",
@@ -43,7 +43,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": "Links die Eingänge, rechts die Ausgänge der Funktionssteuerung.\n– Vier Taster am Lenkrad: ON/OFF, Soll+, Soll−, Pause/Resume.\n– Vom Bremsen-Steuergerät kommen Bremspedal und Ist-Geschwindigkeit, vom Getriebe das Kupplungspedal.\n– Wichtig: An den Motor geht nur eine Beschleunigungsanforderung, keine Bremsanforderung. Die GRA bremst nicht aktiv.\n– Die Anzeige bekommt Status und Soll-Geschwindigkeit.\nIm Reiter Simulation zeigt der Rundgang dieselben Komponenten im Fahrzeug."
+      "notizen": "Links die Eingänge, rechts die Ausgänge der Funktionssteuerung.\n– Vier Taster am Lenkrad: ON/OFF, v_soll+, v_soll−, PAUSE/RESUME.\n– Vom Bremsen-Steuergerät kommen Bremspedal und Ist-Geschwindigkeit, vom Getriebe das Kupplungspedal.\n– Wichtig: An den Motor geht nur eine Beschleunigungsanforderung, keine Bremsanforderung. Die GRA bremst nicht aktiv.\n– Die Anzeige bekommt Status und Soll-Geschwindigkeit.\nIm Reiter Simulation zeigt der Rundgang dieselben Komponenten im Fahrzeug."
     },
     {
       "id": "architektur-2",
@@ -58,7 +58,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": "Drei Zustände: OFF, STANDBY, ACTIVE.\n– OFF → STANDBY mit dem ON/OFF-Taster; derselbe Taster schaltet aus jedem Zustand wieder aus.\n– STANDBY → ACTIVE mit Soll+, Soll− oder Pause/Resume, aber nur wenn die Aktivierungsbedingung erfüllt ist (nächste Folie).\n– ACTIVE → STANDBY durch Bremse, Kupplung oder Pause/Resume.\nDie Pfeile kurz mit dem Finger nachfahren, nicht jede Beschriftung vorlesen."
+      "notizen": "Drei Zustände: OFF, STANDBY, ACTIVE.\n– OFF → STANDBY mit dem ON/OFF-Taster; derselbe Taster schaltet aus jedem Zustand wieder aus.\n– STANDBY → ACTIVE mit v_soll+ / v_soll− (übernimmt die aktuelle Geschwindigkeit) oder PAUSE/RESUME (setzt die gespeicherte Sollgeschwindigkeit fort), nur wenn die Aktivierungsbedingung erfüllt ist (nächste Folie).\n– ACTIVE → STANDBY durch Bremse, Kupplung oder PAUSE/RESUME; die Sollgeschwindigkeit bleibt dabei gespeichert. Erst OFF verwirft sie.\nDie Pfeile kurz mit dem Finger nachfahren, nicht jede Beschriftung vorlesen."
     },
     {
       "id": "architektur-3",
@@ -80,7 +80,7 @@
       "layout": "text",
       "kopf": "",
       "titel": "Architektur und Funktionslogik: Wie soll das System aufgebaut sein? (4)",
-      "text": "## Weitere Design-Entscheidungen\n- die GRA soll nur im Bereich von **30–200 km/h** aktiviert sein können\n- die Sollgeschwindigkeit wird bei Pausierung und Abschaltung der GRA **nicht zwischengespeichert**\n  - bei Aktivierung der GRA wird stets die **aktuelle Fahrtgeschwindigkeit** übernommen\n- nach einem einmaligen Auskuppeln muss die GRA **manuell** wieder aktiviert werden\n- die Sollgeschwindigkeit kann nur mit einer **einzigen festen Schrittweite** inkrementiert bzw. dekrementiert werden",
+      "text": "## Weitere Design-Entscheidungen\n- die GRA soll nur im Bereich von **30–200 km/h** aktiviert sein können\n- Betätigung von `v_soll+`/`v_soll−` im Standby-Zustand **startet GRA** und setzt Sollgeschwindigkeit auf **aktuelle Geschwindigkeit**\n- Betätigung von `PAUSE/RESUME` im Standby-Zustand startet GRA mit **aktueller Sollgeschwindigkeit**\n  - Sollgeschwindigkeit wird bei Pausierung der GRA **zwischengespeichert**\n- Erhöhung/Verringerung von Sollgeschwindigkeit durch Betätigung von `v_soll+`/`v_soll−` **nur im Aktivzustand** möglich\n- nach einem einmaligen Auskuppeln muss die GRA **manuell** wieder aktiviert werden\n- die Sollgeschwindigkeit kann nur mit einer **einzigen festen Schrittweite** inkrementiert bzw. dekrementiert werden",
       "inhalt": "text",
       "text2": "",
       "bild": "",
@@ -88,7 +88,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": "Bewusste Vereinfachungen, die wir in der Gruppe festgelegt haben:\n– Aktivierbar nur zwischen 30 und 200 km/h.\n– Kein Merken der Sollgeschwindigkeit: Bei jeder Aktivierung gilt die aktuelle Geschwindigkeit.\n– Nach dem Auskuppeln, z. B. beim Schalten, bleibt die GRA in STANDBY und muss vom Fahrer wieder aktiviert werden (Szenario 3).\n– Soll+ / Soll− ändern in einer festen Schrittweite von 5 km/h.\nBegründung, falls gefragt: einfacher, vorhersehbar für den Fahrer, leichter zu testen."
+      "notizen": "Unsere Festlegungen zur Bedienung:\n– Aktivierbar nur zwischen 30 und 200 km/h.\n– Zwei Wege zu ACTIVE: v_soll+ / v_soll− übernimmt die aktuelle Geschwindigkeit, PAUSE/RESUME setzt die gespeicherte Sollgeschwindigkeit fort.\n– Beim Pausieren (Bremse, Kupplung, PAUSE/RESUME) wird die Sollgeschwindigkeit gespeichert, erst OFF verwirft sie.\n– v_soll+ / v_soll− verändern den Sollwert nur in ACTIVE, in festen Schritten von 5 km/h.\n– Nach dem Auskuppeln bleibt die GRA in STANDBY und muss vom Fahrer wieder aktiviert werden.\nLive zeigen (optional): Szenario 3 – Bremsen von 120 auf 100 km/h, PAUSE/RESUME beschleunigt wieder auf 120 km/h."
     },
     {
       "id": "funktional",
@@ -103,7 +103,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": "Funktionale Anforderungen beschreiben, WAS die Software tut. Sie folgen direkt aus der Zustandsübergangsmatrix.\n– HLFR-001: ON/OFF schaltet zwischen OFF und STANDBY bzw. aus.\n– HLFR-003: Pause/Resume aktiviert und übernimmt die aktuelle Geschwindigkeit als Soll.\n– HLFR-007: Soll+ erhöht in Schritten von V_STEP = 5 km/h innerhalb der Grenzen.\n– HLFR-010: Zustand und Sollgeschwindigkeit werden im Tacho angezeigt.\nVollständige Liste im Reiter „Anforderungsdokument“."
+      "notizen": "Funktionale Anforderungen beschreiben, WAS die Software tut. Sie folgen direkt aus der Zustandsübergangsmatrix.\n– HLFR-001: ON/OFF schaltet zwischen OFF und STANDBY bzw. aus; beim Ausschalten wird die Sollgeschwindigkeit verworfen.\n– HLFR-003: PAUSE/RESUME startet die Regelung mit der gespeicherten Sollgeschwindigkeit.\n– HLFR-007: Soll+ erhöht in Schritten von V_STEP = 5 km/h innerhalb der Grenzen.\n– HLFR-010: Zustand und Sollgeschwindigkeit werden im Tacho angezeigt.\nVollständige Liste im Reiter „Anforderungsdokument“."
     },
     {
       "id": "leistung",
@@ -133,7 +133,7 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": "Schnittstellen-Anforderungen: Welches Signal kommt woher, welches geht wohin. Basis ist das Kontextbild von Folie 3.\n– HLIR-001: ON/OFF-Taster als Signal DT_Switch_Function.\n– HLIR-004: Pause/Resume-Taster als Signal DT_Resume.\n– HLIR-007: Kupplungspedal vom Getriebe-Steuergerät.\n– HLIR-012: Sollgeschwindigkeit v_soll an die Anzeige im Tacho.\nPro Signal genau eine Anforderung: So ist jede Schnittstelle einzeln prüfbar."
+      "notizen": "Schnittstellen-Anforderungen: Welches Signal kommt woher, welches geht wohin. Basis ist das Kontextbild von Folie 3.\n– HLIR-001: ON/OFF-Taster als Signal DT_Switch_Function.\n– HLIR-004: PAUSE/RESUME-Taster als Signal DT_Resume.\n– HLIR-007: Kupplungspedal vom Getriebe-Steuergerät.\n– HLIR-012: Sollgeschwindigkeit v_soll an die Anzeige im Tacho.\nPro Signal genau eine Anforderung: So ist jede Schnittstelle einzeln prüfbar."
     },
     {
       "id": "zuverlaessig",
