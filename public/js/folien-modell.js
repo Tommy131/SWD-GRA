@@ -22,6 +22,7 @@ export const INHALTE = {
   punkte: 'Offene Punkte',
   abdeckung: 'Abdeckung durch die Szenarien',
   szenarien: 'Alle Szenarien (Start im Simulator)',
+  vorfuehrung: 'Knopf: automatische Vorführung starten',
 };
 
 export const VERHAELTNISSE = { '1-1': 'gleich breit', '3-2': 'Text breiter', '2-3': 'Inhalt breiter' };

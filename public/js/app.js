@@ -8,7 +8,7 @@ import { Review } from './review.js';
 import { RequirementsView } from './reqs.js';
 import { Folien } from './folien.js';
 import { Sound } from './sound.js';
-import { SCENARIOS, BUTTONS, SIGNAL, SOURCES, MODE, TEXTE, CHECKS, ANZEIGE_SIGNALE, TYP_V_IST, TYP_A_SOLL, REITER, DOKUMENT, KOMPONENTEN } from './variante.js';
+import { SCENARIOS, BUTTONS, SIGNAL, SOURCES, MODE, TEXTE, CHECKS, ANZEIGE_SIGNALE, TYP_V_IST, TYP_A_SOLL, REITER, DOKUMENT, KOMPONENTEN, GESCHUETZT } from './variante.js';
 import { $, $$, esc, fmt, ridHtml, store, DATEN, indexRequirements, initTooltips, Fade } from './ui.js';
 
 const RECORD = new URLSearchParams(location.search).has('record');
@@ -22,6 +22,11 @@ let film = null;
 let folien = null;
 let view = null;
 let quiet = false;
+let review = null;
+/** Reiter nur für das angemeldete Präsentationsteam */
+const GESCHUETZTE = new Set(GESCHUETZT ?? []);
+const istTeam = () => !!review?.admin;
+const erlaubt = (name) => REITER.some(([r]) => r === name) && (!GESCHUETZTE.has(name) || istTeam());
 let simAngehalten = false; // Pause-Knopf im Simulator: Fahrzeug, Szenario und Logik stehen
 let filmStarted = false;
 
@@ -66,7 +71,7 @@ async function main() {
 
   if (!RECORD) {
     let reqView = null;
-    const review = new Review({ onChange: () => reqView?.updateCounts(), onFolien: (rev) => folien?.extern(rev) });
+    review = new Review({ onChange: () => reqView?.updateCounts(), onFolien: (rev) => folien?.extern(rev) });
     reqView = new RequirementsView({
       countFor: (id) => review.countFor(id),
       onPlayScenario: (id) => {
@@ -85,9 +90,36 @@ async function main() {
         location.hash = '#simulator';
         playScenario(SCENARIOS.find((s) => s.id === id));
       },
+      // Letzte Folie: direkt in die automatische Vorführung, von Anfang an
+      onVorfuehrung: () => {
+        filmStarted = true;
+        $('#film-start').hidden = true;
+        film.start(0);
+        $('#film-play').textContent = '⏸';
+        location.hash = '#praesentation';
+      },
     });
     $('#video-link').hidden = !store.config.video;
   }
+
+  // Gespeichertes Token erst prüfen, dann entscheiden, welche Reiter sichtbar sind
+  await review?.bereit;
+  aktualisiereReiter();
+  if (review) {
+    review.onAdmin = async (an) => {
+      aktualisiereReiter();
+      if (an) await folien?.neuLaden();
+      route();
+    };
+  }
+  $('#btn-team')?.addEventListener('click', () => {
+    if (istTeam()) {
+      review.abmelden();
+      if (GESCHUETZTE.has(view)) location.hash = `#${ersterReiter()}`;
+    } else {
+      review.login(() => (location.hash = `#${[...GESCHUETZTE][0]}`));
+    }
+  });
 
   window.addEventListener('hashchange', route);
   route();
@@ -115,11 +147,28 @@ async function main() {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (STAGE_VIEWS.has(view) && !document.hidden) tick(dt);
-      sound.update(!document.hidden && ((view === 'simulator' && !simAngehalten) || (view === 'praesentation' && film.playing)), sim, stage.cameraName, quiet && view === 'praesentation');
+      sound.update(!document.hidden && ((view === 'simulator' && !simAngehalten) || (view === 'praesentation' && film.szeneLaeuft)), sim, stage.cameraName, quiet && view === 'praesentation', view === 'praesentation' ? film.tonPegel : 1);
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
   }
+}
+
+/** Erster Reiter, den der Besucher sehen darf */
+function ersterReiter() {
+  return (REITER.find(([r]) => erlaubt(r)) ?? REITER[0])[0];
+}
+
+/** Geschützte Reiter nur für das Team zeigen, Anmeldeknopf beschriften */
+function aktualisiereReiter() {
+  for (const [name] of REITER) $(`.tabs [data-view="${name}"]`).hidden = !erlaubt(name);
+  $('#brand').href = `#${ersterReiter()}`;
+  const b = $('#btn-team');
+  if (!b) return;
+  b.hidden = !GESCHUETZTE.size;
+  b.textContent = istTeam() ? '🔓' : '🔒';
+  b.title = istTeam() ? 'Abmelden (Präsentationsteam)' : 'Anmelden (Präsentationsteam)';
+  b.setAttribute('aria-label', b.title);
 }
 
 /** Feste Texte der Seite, die von der Variante abhängen */
@@ -149,7 +198,9 @@ function beschrifte() {
 // ---------------------------------------------------------------------------------------
 function route() {
   const [name, nr] = location.hash.slice(1).split('/');
-  view = RECORD ? 'praesentation' : REITER.some(([r]) => r === name) ? name : REITER[0][0];
+  view = RECORD ? 'praesentation' : erlaubt(name) ? name : ersterReiter();
+  // Nicht erlaubter oder unbekannter Reiter: Adresse an das Gezeigte anpassen, ohne neuen Verlaufseintrag
+  if (!RECORD && name && name !== view) history.replaceState(null, '', `#${view}`);
   for (const a of $$('.tabs a')) a.classList.toggle('on', a.dataset.view === view);
   $('#stage-view').hidden = !STAGE_VIEWS.has(view);
   $('#stage-view').className = `stage-view ${view}${rundgang == null ? '' : ' rundgang'}`;
@@ -192,7 +243,7 @@ function zeigeDokument() {
 /** Ein Zeitschritt für Bühne, Simulation, Film und Anzeigen */
 function tick(dt) {
   if (view === 'praesentation') {
-    if (!filmStarted || film.playing) {
+    if (!filmStarted || film.szeneLaeuft) {
       sim.update(dt);
       player.update();
     }
@@ -204,7 +255,7 @@ function tick(dt) {
     player.update();
   }
   captionFade.update(dt);
-  const laeuft = view === 'praesentation' ? film.playing || !filmStarted : !simAngehalten;
+  const laeuft = view === 'praesentation' ? film.szeneLaeuft || !filmStarted : !simAngehalten;
   stage.update(laeuft ? dt : 0, sim);
   stage.render();
   updateTicker();
@@ -327,6 +378,7 @@ function buildFilmControls() {
       film.playing = true;
     }
     film.go(+e.target.value);
+    $('#film-play').textContent = film.playing ? '⏸' : '▶';
   });
 }
 

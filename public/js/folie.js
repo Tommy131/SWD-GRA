@@ -42,7 +42,7 @@ function auszeichnung(s) {
     .join('');
 }
 
-/** Kleines Markdown: „- “ und „1. “ Listen (zwei Leerzeichen = eingerückt), „## “ Überschrift, | Tabellen |, Absätze */
+/** Kleines Markdown: „- “ und „1. “ Listen (zwei Leerzeichen = eingerückt), „## “ Überschrift, „> “ Hinweiskasten, | Tabellen |, Absätze */
 export function textHtml(src) {
   const out = [];
   let liste = null;
@@ -73,7 +73,7 @@ export function textHtml(src) {
     }
     zu();
     if (!z.trim()) continue;
-    out.push(z.startsWith('## ') ? `<h3>${zeile(z.slice(3))}</h3>` : `<p>${zeile(z)}</p>`);
+    out.push(z.startsWith('## ') ? `<h3>${zeile(z.slice(3))}</h3>` : z.startsWith('> ') ? `<p class="f-hinweis">${zeile(z.slice(2))}</p>` : `<p>${zeile(z)}</p>`);
   }
   zu();
   return out.join('');
@@ -103,6 +103,7 @@ function inhaltHtml(f) {
     }
     case 'szenarien': return `<div class="f-szen">${SCENARIOS.map((s, i) =>
       `<button type="button" data-szenario="${s.id}"><b>▶ ${i + 1}. ${esc(s.title)}</b><span>${esc(s.kurz)}</span></button>`).join('')}</div>`;
+    case 'vorfuehrung': return `<div class="f-vorf"><button type="button" class="f-vorf-knopf" data-vorfuehrung><span class="f-vorf-play" aria-hidden="true">▶</span><b>Automatische Vorführung starten</b><small>Wechselt in den Reiter „Vorführung“</small></button></div>`;
     default: return textHtml(f.text2);
   }
 }

@@ -23,6 +23,8 @@ export const REITER = [
   ['praesentation', 'Vorführung'],
   ['dokument', 'Anforderungsdokument'],
 ];
+/** Reiter nur für das Präsentationsteam (nach Anmeldung mit ADMIN_TOKEN); der Server gibt die Folien nur dann heraus */
+export const GESCHUETZT = ['folien'];
 /** PDF für die Ansicht „dokument“, von `npm run build` aus docs/ kopiert */
 export const DOKUMENT = 'dokumente/Testat2_SW-Design.pdf';
 export const FOLIEN_STIL = 'schlicht'; // ruhiges Layout, ein Klick auf die Folie blättert weiter
