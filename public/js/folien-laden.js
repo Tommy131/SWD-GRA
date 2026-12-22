@@ -3,6 +3,7 @@
 import { DATEN } from './ui.js';
 import { pruefeFolien } from './folien-modell.js';
 import { ENTWURF, GESCHUETZT } from './variante.js';
+import { STATISCH } from './statisch.js';
 
 /** Token des Präsentationsteams aus diesem Tab (siehe Review.checkAdmin) */
 const kopf = () => {
@@ -14,6 +15,7 @@ const kopf = () => {
 export class Gesperrt extends Error {}
 
 export async function holeFolien() {
+  if (STATISCH) return { rev: 0, ...(await (await fetch(`${DATEN}/folien.json`)).json()) };
   // Ohne Anmeldung gar nicht erst fragen, wenn der Reiter geschützt ist
   if ((GESCHUETZT ?? []).includes('folien') && !sessionStorage.getItem('gra-admin')) throw new Gesperrt('Folien nur nach Anmeldung');
   const r = await fetch('api/folien', { headers: kopf() }).catch(() => null);
@@ -27,7 +29,7 @@ export async function holeFolien() {
 /** @returns { rev, liste, entwurf } – entwurf = true, wenn die Folien aus dem Entwurf stammen */
 export async function ladeFolien() {
   const d = await holeFolien();
-  try {
+  if (!STATISCH) try {
     const e = JSON.parse(localStorage.getItem(ENTWURF));
     if (e) return { rev: e.rev, liste: pruefeFolien(e.folien), entwurf: true };
   } catch {

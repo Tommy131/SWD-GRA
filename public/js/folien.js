@@ -1,5 +1,6 @@
 // Folienansicht: von Hand blättern, im Browser bearbeiten, Referentenansicht steuern.
 // Änderungen liegen zuerst als Entwurf in diesem Browser; „Speichern“ stellt sie für alle bereit.
+import { STATISCH } from './statisch.js';
 import { $, $$, esc } from './ui.js';
 import { holeFolien, ladeFolien, Gesperrt } from './folien-laden.js';
 import { Zeichnen } from './zeichnen.js';
@@ -29,6 +30,7 @@ export class Folien {
     };
     this.buildForm();
     this.bind();
+    if (STATISCH) for (const id of ['#f-edit', '#f-notizen-btn', '#f-referent']) $(id).hidden = true; // nur ansehen
     this.zeichnen = new Zeichnen($('.f-buehne'), $('#folie-host'), { seite: () => this.i, erlaubt: () => !this.bearbeiten });
     new ResizeObserver(() => $$('#folie-host > .f-lage').forEach(skaliere)).observe($('#folie-host'));
     this.bereit = this.lade();
@@ -211,6 +213,7 @@ export class Folien {
 
   taste(e) {
     if (!this.bearbeiten && this.zeichnen?.taste(e)) return;
+    if (STATISCH && ['KeyE', 'KeyN', 'KeyP'].includes(e.code)) return;
     if (e.code === 'KeyE') return this.setBearbeiten(!this.bearbeiten);
     if (e.code === 'KeyN') return this.notizen();
     if (e.code === 'KeyP') return this.referent();
