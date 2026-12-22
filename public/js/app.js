@@ -27,7 +27,7 @@ let review = null;
 /** Reiter nur für das angemeldete Präsentationsteam */
 const GESCHUETZTE = new Set(STATISCH ? [] : GESCHUETZT ?? []);
 // Ohne Server gibt es weder Anmeldung noch Live-Review
-const REITER = STATISCH ? ALLE_REITER.filter(([r]) => r !== 'review' && !(GESCHUETZT ?? []).includes(r)) : ALLE_REITER;
+const REITER = STATISCH ? ALLE_REITER.filter(([r]) => r !== 'review') : ALLE_REITER;
 const istTeam = () => !!review?.admin;
 const erlaubt = (name) => REITER.some(([r]) => r === name) && (!GESCHUETZTE.has(name) || istTeam());
 let simAngehalten = false; // Pause-Knopf im Simulator: Fahrzeug, Szenario und Logik stehen
@@ -87,7 +87,7 @@ async function main() {
       },
     });
     reqView.updateCounts();
-    if (!STATISCH) folien = new Folien({
+    folien = new Folien({
       review,
       onSzenario: (id) => {
         location.hash = '#simulator';

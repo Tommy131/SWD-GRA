@@ -102,7 +102,7 @@ Das Skript installiert bei Bedarf die Abhängigkeiten, führt `npm run build` au
 
 ## GitHub Pages (nur ansehen)
 
-<https://tommy131.github.io/SWD-GRA/> zeigt Simulation, Vorführung und Anforderungsdokument der Gruppe als rein statische Seite. Folien, Anmeldung und Live-Review brauchen den Server und fehlen dort; Folientexte und Namen werden nicht mit veröffentlicht.
+<https://tommy131.github.io/SWD-GRA/> zeigt Präsentation, Simulation, Vorführung und Anforderungsdokument der Gruppe als rein statische Seite, ohne Anmeldung. Die Folien lassen sich dort nur ansehen: Bearbeiten, Referentenansicht und Live-Review brauchen den Server. Vortragsnotizen und Namen werden nicht mit veröffentlicht.
 
 `.github/workflows/pages.yml` testet, baut und veröffentlicht bei jedem Push auf `anforderungen-testat2`. Lokal bauen: `npm run build && npm run build:pages` → `dist-pages/`.
 
