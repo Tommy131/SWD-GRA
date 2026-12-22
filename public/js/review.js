@@ -1,6 +1,7 @@
 // Live-Review: Rückmeldungen erfassen, in Echtzeit anzeigen (Server-Sent Events),
 // zustimmen, moderieren und exportieren.
 import { $, $$, esc, ridHtml, store, TYPES } from './ui.js';
+import { STATISCH } from './statisch.js';
 
 const KAT = {
   vollstaendigkeit: ['Vollständigkeit', 'Fehlt etwas? Fall nicht abgedeckt?'],
@@ -24,7 +25,7 @@ export class Review {
     this.buildForm();
     this.buildFilters();
     this.bindAdmin();
-    this.connect();
+    if (!STATISCH) this.connect();
     // Erste Prüfung des gespeicherten Tokens; die Seite wartet darauf, bevor sie geschützte Reiter zeigt
     this.bereit = this.token ? this.checkAdmin(this.token) : Promise.resolve(false);
   }
