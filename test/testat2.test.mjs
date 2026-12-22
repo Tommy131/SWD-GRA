@@ -286,8 +286,9 @@ test('Folien: jede Überschrift der Vorlage ist eine Folie, alles erscheint auf 
   const { folien } = JSON.parse(readFileSync(new URL('../public/varianten/testat2/folien.json', import.meta.url), 'utf8'));
   // Die Nummern „(1)“ … „(4)“ geteilter Überschriften entfallen auf den Folien
   const titel = [md.match(/^title: "(.+)"$/m)[1], ...[...md.matchAll(/^# (.+)$/gm)].map((m) => m[1].trim().replace(/ \(\d+\)$/, ''))];
-  // Zusätzlich am Ende: Folie, die die automatische Vorführung startet
-  assert.deepEqual(folien.filter((f) => f.id !== 'vorfuehrung').map((f) => f.titel), titel);
-  assert.equal(folien.at(-1).inhalt, 'vorfuehrung');
+  // Zusätzlich am Ende: Folie, die die automatische Vorführung startet, dann Quellen und Lizenzen
+  assert.deepEqual(folien.slice(-2).map((f) => f.id), ['vorfuehrung', 'quellen']);
+  assert.deepEqual(folien.filter((f) => !['quellen', 'vorfuehrung'].includes(f.id)).map((f) => f.titel), titel);
+  assert.equal(folien.at(-2).inhalt, 'vorfuehrung');
   assert.ok(folien.every((f) => f.aufbau === 'gemeinsam'));
 });
