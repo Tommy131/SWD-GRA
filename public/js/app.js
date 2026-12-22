@@ -8,7 +8,8 @@ import { Review } from './review.js';
 import { RequirementsView } from './reqs.js';
 import { Folien } from './folien.js';
 import { Sound } from './sound.js';
-import { SCENARIOS, BUTTONS, SIGNAL, SOURCES, MODE, TEXTE, CHECKS, ANZEIGE_SIGNALE, TYP_V_IST, TYP_A_SOLL, REITER, DOKUMENT, KOMPONENTEN, GESCHUETZT } from './variante.js';
+import { SCENARIOS, BUTTONS, SIGNAL, SOURCES, MODE, TEXTE, CHECKS, ANZEIGE_SIGNALE, TYP_V_IST, TYP_A_SOLL, REITER as ALLE_REITER, DOKUMENT, KOMPONENTEN, GESCHUETZT } from './variante.js';
+import { STATISCH } from './statisch.js';
 import { $, $$, esc, fmt, ridHtml, store, DATEN, indexRequirements, initTooltips, Fade } from './ui.js';
 
 const RECORD = new URLSearchParams(location.search).has('record');
@@ -24,7 +25,9 @@ let view = null;
 let quiet = false;
 let review = null;
 /** Reiter nur für das angemeldete Präsentationsteam */
-const GESCHUETZTE = new Set(GESCHUETZT ?? []);
+const GESCHUETZTE = new Set(STATISCH ? [] : GESCHUETZT ?? []);
+// Ohne Server gibt es weder Anmeldung noch Live-Review
+const REITER = STATISCH ? ALLE_REITER.filter(([r]) => r !== 'review' && !(GESCHUETZT ?? []).includes(r)) : ALLE_REITER;
 const istTeam = () => !!review?.admin;
 const erlaubt = (name) => REITER.some(([r]) => r === name) && (!GESCHUETZTE.has(name) || istTeam());
 let simAngehalten = false; // Pause-Knopf im Simulator: Fahrzeug, Szenario und Logik stehen
@@ -33,7 +36,7 @@ let filmStarted = false;
 // ---------------------------------------------------------------------------------------
 async function main() {
   const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  const [req, apiCfg, localCfg] = await Promise.all([getJson(`${DATEN}/requirements.json`), getJson('api/config'), getJson(`${DATEN}/praesentation.json`)]);
+  const [req, apiCfg, localCfg] = await Promise.all([getJson(`${DATEN}/requirements.json`), STATISCH ? {} : getJson('api/config'), getJson(`${DATEN}/praesentation.json`)]);
   store.config = { ...localCfg, ...apiCfg, publicUrl: apiCfg.publicUrl || localCfg.publicUrl || '' };
   indexRequirements(req);
   beschrifte();
@@ -84,7 +87,7 @@ async function main() {
       },
     });
     reqView.updateCounts();
-    folien = new Folien({
+    if (!STATISCH) folien = new Folien({
       review,
       onSzenario: (id) => {
         location.hash = '#simulator';

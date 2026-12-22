@@ -100,6 +100,12 @@ Das Skript installiert bei Bedarf die Abhängigkeiten, führt `npm run build` au
 - Anderer Port: `PORT=8090 ./tools/tunnel.sh` bzw. `tools\tunnel.ps1 -Port 8090`.
 - Es gelten die Folien aus `data/` dieses Rechners, falls dort welche gespeichert wurden.
 
+## GitHub Pages (nur ansehen)
+
+<https://tommy131.github.io/SWD-GRA/> zeigt Simulation, Vorführung und Anforderungsdokument der Gruppe als rein statische Seite. Folien, Anmeldung und Live-Review brauchen den Server und fehlen dort; Folientexte und Namen werden nicht mit veröffentlicht.
+
+`.github/workflows/pages.yml` testet, baut und veröffentlicht bei jedem Push auf `anforderungen-testat2`. Lokal bauen: `npm run build && npm run build:pages` → `dist-pages/`.
+
 ## Auf dem Server
 
 Voraussetzung: Node.js ≥ 20. Laufzeit-Abhängigkeiten gibt es keine: `server.js` und `public/` genügen, sobald `npm run build` gelaufen ist.
@@ -200,13 +206,14 @@ public/js/folien-modell.js  Datenmodell, auch vom Server zur Prüfung benutzt
 public/js/folien-effekte.js  Übergänge und Aufbau der Folien
 public/js/sound.js        Fahrgeräusche und GRA-Töne
 public/js/motor-worklet.js  Motormodell (Audio-Thread)
+public/js/statisch.js     Schalter für die statische Fassung (GitHub Pages)
 public/js/variante.js     wählt die Variante (einziger Unterschied der Zweige)
 public/varianten/         Logik, Szenarien, Texte und Daten je Variante
 public/js/sim.js          Fahrzeugmodell, 10-ms-Zyklus, Szenario-Abspieler
 public/js/scene3d.js      three.js-Bühne: Fahrzeug, Cockpit, Straße, Röntgenansicht
 public/js/film.js         Kapitelfolge der Präsentation
 public/js/review.js       Live-Review
-tools/                    build-requirements, copy-vendor, record-video
+tools/                    build-requirements, copy-vendor, build-pages, record-video
 test/                     Prüffälle je Anforderung
 ```
 "# SWD-GRA" 
