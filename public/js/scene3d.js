@@ -475,8 +475,10 @@ export class Stage {
       const swap = (m) => {
         if (m.name === 'Glass') return glass;
         if (m.name === 'Tireside' && m.map) {
-          // Schriftzug mit Khronos-Marke auf der Reifenflanke weglassen (nicht Teil der Lizenz)
+          // Schriftzug mit Khronos-Marke auf der Reifenflanke weglassen (nicht Teil der Lizenz):
+          // Farbe und Relief, denn die Normal-Map enthält die Logos ebenfalls
           m.map = null;
+          m.normalMap = null;
           m.color.set(0x0c0c0c);
         }
         if (!fade) return m;

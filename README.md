@@ -20,6 +20,15 @@ Welche Bereiche als Reiter erscheinen, legt die Variante fest. `entwurf` zeigt a
 | **Simulation** | Rundgang durch die Systemkomponenten, drei Fahrszenarien, freies Fahren |
 | **Anforderungsdokument** | `docs/Testat2_SW-Design.pdf` im PDF-Betrachter des Browsers |
 
+### Einblicke
+
+Online: <https://study.owoserver.com/gra/> (Reiter **Präsentation** nur nach Anmeldung)
+
+| Präsentation | Simulation |
+| --- | --- |
+| ![Titelfolie der Präsentation](docs/bilder/praesentation-titel.webp) | ![Simulation: Szenario 3, PAUSE/RESUME setzt mit 120 km/h fort](docs/bilder/simulation.webp) |
+| ![Folie mit der Zustandstabelle OFF / STANDBY / ACTIVE](docs/bilder/praesentation-zustaende.webp) | ![Vorführung: animierter Zustandsautomat](docs/bilder/vorfuehrung.webp) |
+
 **Lokal vs. geteilt:** Die Simulation läuft nur im Browser jeder Person, Eingaben anderer wirken sich nicht auf die eigene Fahrt aus. Nur die Review-Rückmeldungen und die bearbeiteten Folien liegen auf dem Server. Dort werden alle Schreibzugriffe nacheinander abgearbeitet und atomar gespeichert. Deshalb können gleichzeitige Rückmeldungen sich nicht gegenseitig überschreiben.
 
 ## Zwei Varianten, eine Codebasis
@@ -146,11 +155,14 @@ Liegt das Video unter `public/media/`, bietet die Startseite der Präsentation e
 
 ## Fahrzeugmodell
 
-Das Auto ist das glTF-Beispielmodell **„Car Concept“** der Khronos Group (`public/models/CarConcept.glb`, ≈ 12 MB),
+Das Auto ist das glTF-Beispielmodell **„Car Concept“** von Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH
+(`public/models/CarConcept.glb`, ≈ 12 MB), veröffentlicht von der Khronos Group und
 lizenziert unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Es basiert auf einem gemeinfreien Modell von
 Unity Fan. Quelle: <https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept>.
 Die Lizenz schließt Logos und Marken aus. Deshalb sind Kennzeichen, Lenkrad-Emblem und der Schriftzug auf den Reifenflanken
 des Modells ausgeblendet. Lenkrad, Kombiinstrument, Pedale und Schalthebel sind eigene Teile, weil die Simulation sie bewegt.
+
+Alle fremden Bestandteile mit Quelle, Lizenz und Prüfsumme: [docs/QUELLEN.md](docs/QUELLEN.md).
 
 ## Annahmen der Simulation
 

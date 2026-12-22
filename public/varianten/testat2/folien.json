@@ -190,7 +190,23 @@
       "schrift": "m",
       "uebergang": "auto",
       "aufbau": "gemeinsam",
-      "notizen": "Auf den Knopf klicken: Die automatische Vorführung startet von vorn (ca. 5 Minuten).\nWährend sie läuft, kurz kommentieren; Leertaste pausiert, ← / → springen zwischen Kapiteln.\nAm Ende: Dank, Fragen, auf die QR-Codes hinweisen."
+      "notizen": "Auf den Knopf klicken: Die automatische Vorführung startet von vorn (ca. 5 Minuten).\nWährend sie läuft, kurz kommentieren; Leertaste pausiert, ← / → springen zwischen Kapiteln.\nAm Ende: Dank, Fragen, auf die QR-Codes hinweisen. Danach im Reiter „Präsentation“ weiterblättern: Die letzte Folie zeigt Quellen und Lizenzen."
+    },
+    {
+      "id": "quellen",
+      "layout": "text",
+      "kopf": "",
+      "titel": "Quellen und Lizenzen: Woher stammen die verwendeten Assets?",
+      "text": "| Bestandteil | Urheber und Quelle | Lizenz |\n| --- | --- | --- |\n| 3D-Auto „Car Concept“ | Eric Chadwick, © 2024 Darmstadt Graphics Group · [Khronos glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/44b6f9bdb08a5b16e92b91857ec3c87de9401dfa/Models/CarConcept) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |\n| 3D-Bibliothek und Himmel | three.js authors · [three.js 0.187.0](https://github.com/mrdoob/three.js) | MIT |\n| QR-Codes | Kazuhiko Arase · [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) | MIT |\n| GitHub-Symbol | GitHub Inc. · [Octicons](https://github.com/primer/octicons/blob/v17.0.0/icons/mark-github-16.svg) | MIT, Logo ist Marke |\n- **3D-Auto angepasst:** Logos ausgeblendet, Lenkrad, Instrumente und Pedale durch eigene Teile ersetzt\n- **Im Projekt per Code erzeugt:** Straße, Bäume, Texturen, Geräusche und Diagramme\n- **Schriften:** Systemschriften des Geräts, nichts mitgeliefert\n\n> Vollständiger Nachweis mit Versionen und Prüfsummen: [docs/QUELLEN.md](https://github.com/Tommy131/SWD-GRA/blob/anforderungen-testat2/docs/QUELLEN.md)",
+      "autoren": "",
+      "inhalt": "text",
+      "text2": "",
+      "bild": "",
+      "verhaeltnis": "1-1",
+      "schrift": "m",
+      "uebergang": "auto",
+      "aufbau": "gemeinsam",
+      "notizen": "Kurz halten, etwa 30 Sekunden:\n– Das Auto ist das einzige fremde 3D-Modell. Es stammt aus den offiziellen glTF-Beispielen der Khronos Group, Lizenz CC BY 4.0: Nutzung erlaubt, wenn Urheber, Lizenz und Änderungen genannt werden.\n– Logos sind von der Lizenz ausgenommen, deshalb sind sie bei uns ausgeblendet.\n– Bibliotheken und GitHub-Symbol stehen unter der MIT-Lizenz.\n– Straße, Bäume und Geräusche sind keine fremden Dateien, sie entstehen per Code im Browser.\nBei Nachfragen: In docs/QUELLEN.md stehen Commit, Version und Prüfsumme; ein Test prüft die Angaben automatisch."
     }
   ]
 }
